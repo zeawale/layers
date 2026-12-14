@@ -5,18 +5,22 @@ import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 import CheckroomOutlined from '@mui/icons-material/CheckroomOutlined'
 
 import { getHistory } from '../api/outfit.js'
+import { getMe } from '../api/users.js'
 import Explanation from '../components/Explanation.jsx'
 import FeedbackBar from '../components/FeedbackBar.jsx'
 import EmptyPanel from '../components/EmptyPanel.jsx'
 import { LoadError, Loading } from '../components/LoadState.jsx'
 import NoConnection from '../components/NoConnection.jsx'
 import OutfitGrid from '../components/OutfitGrid.jsx'
+import OutfitOnFigure from '../components/OutfitOnFigure.jsx'
+import OutfitViewToggle from '../components/OutfitViewToggle.jsx'
 import Panel from '../components/Panel.jsx'
 import ScreenHeader from '../components/ScreenHeader.jsx'
 import Toast from '../components/Toast.jsx'
 import { formatDayLong } from '../format.js'
 import useAttributes from '../hooks/useAttributes.js'
 import useFeedback from '../hooks/useFeedback.jsx'
+import useOutfitView from '../hooks/useOutfitView.js'
 import RatingNote from './history/RatingNote.jsx'
 import WeatherChip from './history/WeatherChip.jsx'
 
@@ -27,6 +31,8 @@ export default function HistoryDay() {
   const navigate = useNavigate()
   const { label, attrs, error: attrsError, retry: retryAttrs } = useAttributes()
   const [outfit, setOutfit] = useState(undefined) // undefined — грузится, null — такого дня в истории нет
+  const [figure, setFigure] = useState(undefined) // фигура из профиля: null — по умолчанию
+  const [view, setView] = useOutfitView()
   const [error, setError] = useState(null)
   const [attempt, setAttempt] = useState(0)
   const [editing, setEditing] = useState(false) // поменять уже поставленную оценку
@@ -35,8 +41,11 @@ export default function HistoryDay() {
 
   useEffect(() => {
     setError(null)
-    getHistory()
-      .then((data) => setOutfit(data.outfits.find((o) => String(o.id) === id) ?? null))
+    Promise.all([getHistory(), getMe()])
+      .then(([data, me]) => {
+        setOutfit(data.outfits.find((o) => String(o.id) === id) ?? null)
+        setFigure(me.figure)
+      })
       .catch(setError)
   }, [id, attempt])
 
@@ -70,7 +79,10 @@ export default function HistoryDay() {
             <>
               {/* Удалённые вещи из прошлых комплектов пропадают — плиток может быть меньше, чем было */}
               <Panel shadow sx={{ p: 1.5, mb: 2.5 }}>
-                <OutfitGrid items={outfit.items} label={label} />
+                <OutfitViewToggle view={view} onChange={setView} sx={{ mb: 1.5 }} />
+                {view === 'figure'
+                  ? <OutfitOnFigure figure={figure} items={outfit.items} label={label} />
+                  : <OutfitGrid items={outfit.items} label={label} />}
               </Panel>
               <Explanation title="Почему был этот комплект" text={outfit.explanation} />
               {outfit.feedback?.rating && !editing ? (

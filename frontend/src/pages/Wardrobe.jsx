@@ -100,6 +100,7 @@ export default function Wardrobe() {
         selected={selecting ? selected : null}
         max={MAX_SELECTED}
         onAdd={addItem}
+        onLooks={() => navigate('/looks')}
         onDone={() => setSelected(null)}
       />
 

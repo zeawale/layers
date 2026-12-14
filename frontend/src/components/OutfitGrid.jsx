@@ -19,6 +19,8 @@ const LAYOUTS = {
   5: { columns: 'minmax(0, 16fr) minmax(0, 15fr)', rows: '114px 114px 118px', tall: true },
 }
 const MANY = { columns: 'repeat(2, minmax(0, 1fr))', rows: '130px' }
+// Мелкие плитки под фигурой: вещи без вырезанного фото и недостающие
+const COMPACT = { columns: 'repeat(2, minmax(0, 1fr))', rows: '140px' }
 
 function Tile({ item, label, sx }) {
   return (
@@ -31,15 +33,16 @@ function Tile({ item, label, sx }) {
 
 // Плитки комплекта: вещи из items и слоты для missing (макет 2.2, API.md «Партнёрские товары»).
 // label — подпись категории из справочника. absent — пустой слот или товар партнёра на его месте.
-// not_waterproof — куртка есть, но не от дождя: товар рядом отдельным слотом «Под дождь», без товаров — ничего
-export default function OutfitGrid({ items, missing = [], label }) {
+// not_waterproof — куртка есть, но не от дождя: товар рядом отдельным слотом «Под дождь», без товаров — ничего.
+// compact — плитки ниже обычных под фигурой
+export default function OutfitGrid({ items, missing = [], label, compact = false }) {
   const slots = [
     ...items.map((item) => ({ key: `i${item.id}`, category: item.category, item })),
     ...missing
       .filter((m) => m.reason === 'absent' || m.suggestions.length > 0)
       .map((m) => ({ key: `m${m.category}`, category: m.category, missing: m })),
   ].sort((a, b) => rank(a.category) - rank(b.category))
-  const layout = LAYOUTS[slots.length] ?? MANY
+  const layout = compact ? COMPACT : LAYOUTS[slots.length] ?? MANY
   return (
     <Box sx={{ display: 'grid', gridTemplateColumns: layout.columns, gridAutoRows: layout.rows, gridTemplateRows: layout.rows, gap: 1 }}>
       {slots.map((slot, i) => {

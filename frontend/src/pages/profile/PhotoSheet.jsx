@@ -1,11 +1,12 @@
 import { useRef, useState } from 'react'
-import { Alert, Box, Button, CircularProgress, Drawer, Typography } from '@mui/material'
+import { Alert, Box, Button, CircularProgress, Typography } from '@mui/material'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 import ImageOutlinedIcon from '@mui/icons-material/ImageOutlined'
 import PhotoCameraOutlinedIcon from '@mui/icons-material/PhotoCameraOutlined'
 
 import { PHOTO_ACCEPT, uploadPhoto } from '../../api/photos.js'
 import { updateMe } from '../../api/users.js'
+import BottomSheet from '../../components/BottomSheet.jsx'
 import IconCircle from '../../components/IconCircle.jsx'
 
 function Action({ icon, label, danger, onClick, disabled }) {
@@ -70,43 +71,33 @@ export default function PhotoSheet({ open, user, onClose, onChange }) {
   }
 
   return (
-    <Drawer
-      anchor="bottom"
-      open={open}
-      onClose={close}
-      slotProps={{ paper: { sx: { maxWidth: 390, mx: 'auto', borderTopLeftRadius: 28, borderTopRightRadius: 28 } } }}
-    >
-      <Box sx={{ px: 3, pt: 1, pb: 3 }}>
-        <Box sx={{ width: 40, height: 4, borderRadius: 2, bgcolor: 'divider', mx: 'auto', mb: 1 }} />
-        <Typography variant="h3" sx={{ mb: 0.5 }}>Фото профиля</Typography>
+    <BottomSheet open={open} title="Фото профиля" onClose={close}>
+      {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-        {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
-
-        <Box sx={{ display: 'flex', flexDirection: 'column', mb: 2 }}>
-          <Action icon={<PhotoCameraOutlinedIcon />} label="Сделать фото" onClick={() => camera.current.click()} disabled={busy} />
-          <Action icon={<ImageOutlinedIcon />} label="Выбрать из галереи" onClick={() => gallery.current.click()} disabled={busy} />
-          {user.avatar && (
-            <Action
-              icon={<DeleteOutlineIcon />}
-              label="Удалить фото"
-              danger
-              onClick={() => apply(() => updateMe({ avatar_photo_id: null }))}
-              disabled={busy}
-            />
-          )}
-        </Box>
-
-        {busy && (
-          <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
-            <CircularProgress size={24} />
-          </Box>
+      <Box sx={{ display: 'flex', flexDirection: 'column', mb: 2 }}>
+        <Action icon={<PhotoCameraOutlinedIcon />} label="Сделать фото" onClick={() => camera.current.click()} disabled={busy} />
+        <Action icon={<ImageOutlinedIcon />} label="Выбрать из галереи" onClick={() => gallery.current.click()} disabled={busy} />
+        {user.avatar && (
+          <Action
+            icon={<DeleteOutlineIcon />}
+            label="Удалить фото"
+            danger
+            onClick={() => apply(() => updateMe({ avatar_photo_id: null }))}
+            disabled={busy}
+          />
         )}
-        <Button variant="outlined" size="large" fullWidth onClick={close} disabled={busy}>Отмена</Button>
-
-        {/* На телефоне capture открывает фронтальную камеру, на компьютере — обычный выбор файла */}
-        <input ref={camera} type="file" accept={PHOTO_ACCEPT} capture="user" hidden onChange={pick} />
-        <input ref={gallery} type="file" accept={PHOTO_ACCEPT} hidden onChange={pick} />
       </Box>
-    </Drawer>
+
+      {busy && (
+        <Box sx={{ display: 'flex', justifyContent: 'center', mb: 2 }}>
+          <CircularProgress size={24} />
+        </Box>
+      )}
+      <Button variant="outlined" size="large" fullWidth onClick={close} disabled={busy}>Отмена</Button>
+
+      {/* На телефоне capture открывает фронтальную камеру, на компьютере — обычный выбор файла */}
+      <input ref={camera} type="file" accept={PHOTO_ACCEPT} capture="user" hidden onChange={pick} />
+      <input ref={gallery} type="file" accept={PHOTO_ACCEPT} hidden onChange={pick} />
+    </BottomSheet>
   )
 }

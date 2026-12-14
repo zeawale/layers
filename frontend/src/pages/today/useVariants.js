@@ -17,7 +17,9 @@ export default function useVariants(day, setDay, notify) {
   const [exhausted, setExhausted] = useState(null)
 
   const locked = Boolean(selectedOf(day)?.feedback?.worn)
-  const canMore = Boolean(day) && day.variants.length < day.variants_max && exhausted !== day.date
+  // Свои варианты из конструктора (custom) лимит не тратят (API.md, OutfitDay)
+  const engineCount = day ? day.variants.filter((v) => !v.custom).length : 0
+  const canMore = Boolean(day) && engineCount < day.variants_max && exhausted !== day.date
 
   async function run(action) {
     if (pending.current) return

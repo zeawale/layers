@@ -12,7 +12,7 @@ export default function VariantDots({ variants, selectedId, canMore, disabled, o
           ids={variants.map((v) => v.id)}
           currentId={selectedId}
           onSelect={onSelect}
-          itemLabel={(i) => `Вариант ${variants[i].variant}`}
+          itemLabel={(i) => (variants[i].custom ? 'Свой комплект' : `Вариант ${variants.filter((v) => !v.custom).indexOf(variants[i]) + 1}`)}
           groupLabel="Варианты комплекта"
           disabled={disabled}
           sx={{ justifyContent: 'center', mt: 0.5 }}

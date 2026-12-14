@@ -7,6 +7,7 @@ import { getToday } from '../api/outfit.js'
 import { getMe } from '../api/users.js'
 import { LoadError } from '../components/LoadState.jsx'
 import NoConnection from '../components/NoConnection.jsx'
+import Notice from '../components/Notice.jsx'
 import SourcesNote from '../components/SourcesNote.jsx'
 import { sortStyleValues } from '../components/StyleStep.jsx'
 import Toast from '../components/Toast.jsx'
@@ -117,13 +118,25 @@ export default function Today() {
           <WeatherCard weather={outfit.weather} />
           {wardrobeEmpty
             ? <EmptyWardrobeCard onAdd={() => navigate('/wardrobe/new')} />
-            : <OutfitCard day={day} outfit={outfit} label={label} variants={variants} feedback={feedback} />}
+            : (
+              <OutfitCard
+                day={day}
+                outfit={outfit}
+                figure={me.figure}
+                label={label}
+                variants={variants}
+                feedback={feedback}
+                onEdit={(items) => navigate('/constructor', { state: { itemIds: items.map((item) => item.id) } })}
+              />
+            )}
           <SourcesNote sx={{ mt: 1 }} />
         </>
       )}
 
       {/* 409 и 429 у «Другого варианта», ошибки переключения и оценки — текстом бэка как есть */}
       <Toast {...toast} onClose={() => setToast(null)} />
+      {/* «Свой комплект — на сегодня» после конструктора */}
+      <Notice />
     </Box>
   )
 }
