@@ -14,6 +14,7 @@ import ItemPhoto from '../components/ItemPhoto.jsx'
 import { LoadError, Loading } from '../components/LoadState.jsx'
 import Notice from '../components/Notice.jsx'
 import useAttributes from '../hooks/useAttributes.js'
+import useGoBack from '../hooks/useGoBack.js'
 import ItemFacts, { formatDate } from './wardrobe/ItemFacts.jsx'
 import ItemMissing from './wardrobe/ItemMissing.jsx'
 
@@ -39,6 +40,8 @@ export default function ItemDetails() {
   if (!getToken()) return <Navigate to="/login" replace />
 
   const toWardrobe = (state) => navigate('/wardrobe', { replace: true, state })
+  // Карточку открывают из гардероба и из плиток комплекта — «назад» ведёт туда, откуда пришли
+  const goBack = useGoBack('/wardrobe')
 
   async function handleDelete() {
     setDeleteError('')
@@ -63,7 +66,7 @@ export default function ItemDetails() {
   if (!ready) {
     return (
       <Box sx={{ maxWidth: 390, mx: 'auto', minHeight: '100vh', px: 3, pt: 2, pb: 4 }}>
-        <BackButton onClick={() => toWardrobe()} sx={{ mb: 2 }} />
+        <BackButton onClick={goBack} sx={{ mb: 2 }} />
         {missing && <ItemMissing onBack={() => toWardrobe()} />}
         {failed && <LoadError message={failed} onRetry={() => { setAttempt((n) => n + 1); retryAttrs() }} />}
         {!error && !failed && <Loading />}
@@ -75,7 +78,7 @@ export default function ItemDetails() {
     <Box sx={{ maxWidth: 390, mx: 'auto', minHeight: '100vh', pb: 4 }}>
       <Box sx={{ position: 'relative' }}>
         <ItemPhoto src={itemPhotoUrl(item.photo)} whole sx={{ aspectRatio: '390 / 414', bgcolor: 'background.paper' }} />
-        <BackButton onClick={() => toWardrobe()} sx={{ position: 'absolute', top: 20, left: 20 }} />
+        <BackButton onClick={goBack} sx={{ position: 'absolute', top: 20, left: 20 }} />
         {/* Модель оставила кусок фона или потеряла вещь — подчистить вручную (HANDBOOK 8) */}
         {item.photo && (
           <Button

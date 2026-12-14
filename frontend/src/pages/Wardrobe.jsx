@@ -3,6 +3,7 @@ import { useNavigate, useOutletContext } from 'react-router-dom'
 import { Alert, Box } from '@mui/material'
 
 import { bulkDeleteItems, listItems } from '../api/items.js'
+import CategoryChips from '../components/CategoryChips.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import { LoadError, Loading } from '../components/LoadState.jsx'
 import Notice from '../components/Notice.jsx'
@@ -13,10 +14,9 @@ import EmptyWardrobe from './wardrobe/EmptyWardrobe.jsx'
 import ItemGrid from './wardrobe/ItemGrid.jsx'
 import NothingFound from './wardrobe/NothingFound.jsx'
 import SearchRow from './wardrobe/SearchRow.jsx'
+import useWardrobeFilter from './wardrobe/useWardrobeFilter.js'
 import WardrobeHeader from './wardrobe/WardrobeHeader.jsx'
 
-// Поиск без учёта регистра и «ё»: «черн» находит «Чёрные джинсы»
-const normalize = (s) => s.toLowerCase().replaceAll('ё', 'е')
 // Больше за один запрос bulk-delete не принимает (API.md)
 const MAX_SELECTED = 100
 const ITEMS = ['вещь', 'вещи', 'вещей']
@@ -26,11 +26,10 @@ export default function Wardrobe() {
   const navigate = useNavigate()
   const { setTabBarHidden } = useOutletContext()
   const addItem = () => navigate('/wardrobe/new')
-  const { label, loading: attrsLoading, error: attrsError, retry: retryAttrs } = useAttributes()
+  const { attrs, label, loading: attrsLoading, error: attrsError, retry: retryAttrs } = useAttributes()
   const [items, setItems] = useState(null)
   const [error, setError] = useState('')
   const [attempt, setAttempt] = useState(0)
-  const [query, setQuery] = useState('')
   const [selected, setSelected] = useState(null) // null — не в режиме выбора, иначе id выбранных
   const [confirmOpen, setConfirmOpen] = useState(false)
   const [deleting, setDeleting] = useState(false)
@@ -89,9 +88,7 @@ export default function Wardrobe() {
   }, [selecting, setTabBarHidden])
   const failed = error || attrsError
   const loading = !failed && (items === null || attrsLoading)
-  // Поиск по названию — у себя, список уже загружен целиком (API.md, GET /items)
-  const q = normalize(query.trim())
-  const shown = items?.filter((item) => normalize(item.name).includes(q)) ?? []
+  const filter = useWardrobeFilter(items, attrs?.category)
 
   return (
     <Box sx={{ px: 3, pt: 2 }}>
@@ -115,21 +112,22 @@ export default function Wardrobe() {
       {!loading && !failed && items.length > 0 && (
         <>
           <SearchRow
-            query={query}
-            onChange={setQuery}
+            query={filter.query}
+            onChange={filter.setQuery}
             onSelect={selecting ? null : () => { setDeleteError(''); setSelected([]) }}
           />
+          <CategoryChips options={filter.tabs} value={filter.category} onChange={filter.setCategory} sx={{ mt: -1, mb: 1.5 }} />
 
-          {shown.length > 0 ? (
+          {filter.shown.length > 0 ? (
             <ItemGrid
-              items={shown}
+              items={filter.shown}
               label={label}
               selected={selecting ? selected : null}
               onOpen={(id) => navigate(`/wardrobe/${id}`)}
               onToggle={toggle}
             />
           ) : (
-            <NothingFound onClear={() => setQuery('')} />
+            <NothingFound onClear={filter.clear} />
           )}
         </>
       )}
