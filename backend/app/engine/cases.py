@@ -18,7 +18,7 @@ TIME_LIMIT_SECONDS = 0.5
 # Сколько раз гонять большой гардероб, чтобы взять самый долгий вызов
 TIMING_RUNS = 20
 
-NO_PREFERENCES = Preferences(style=None, liked_colors=frozenset(), disliked_colors=frozenset())
+NO_PREFERENCES = Preferences(styles=frozenset(), liked_colors=frozenset(), disliked_colors=frozenset())
 
 
 def item(

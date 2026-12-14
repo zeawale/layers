@@ -249,7 +249,7 @@ def build(
             for item in wardrobe
         ],
         preferences=engine.Preferences(
-            style=user.style,
+            styles=frozenset(user.styles),
             liked_colors=frozenset(user.liked_colors),
             disliked_colors=frozenset(user.disliked_colors),
         ),

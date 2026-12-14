@@ -29,7 +29,7 @@ class ItemInput:
 
 @dataclass(frozen=True)
 class Preferences:
-    style: str | None
+    styles: frozenset[str]  # пусто — стиль не выбран, подходят все
     liked_colors: frozenset[str]
     disliked_colors: frozenset[str]
 
