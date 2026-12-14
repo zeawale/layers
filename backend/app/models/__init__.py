@@ -7,6 +7,7 @@ from app.models.weather_record import WeatherRecord
 from app.models.outfit import Outfit
 from app.models.outfit_item import OutfitItem
 from app.models.partner_product import PartnerProduct
+from app.models.look import Look, LookItem
 
 __all__ = [
     "Photo",
@@ -18,4 +19,6 @@ __all__ = [
     "Outfit",
     "OutfitItem",
     "PartnerProduct",
+    "Look",
+    "LookItem",
 ]

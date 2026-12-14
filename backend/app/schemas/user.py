@@ -13,6 +13,7 @@ from pydantic import (
 from app.models import User
 from app.schemas.photo import PhotoOut
 from app.services.attributes import values
+from app.services.figure import FIGURE
 
 
 def _strip_or_none(value):
@@ -61,6 +62,23 @@ class Preferences(BaseModel):
         return self
 
 
+class Figure(BaseModel):
+    """Фигура и причёска в конструкторе (API.md, «Фигура»). Заменяется целиком — все поля обязательны."""
+
+    body: str
+    size: str
+    legs: str
+    hair: str
+    hair_color: str
+
+    @model_validator(mode="after")
+    def check_values(self) -> "Figure":
+        unknown = [f"{field}={getattr(self, field)}" for field in FIGURE if getattr(self, field) not in FIGURE[field]]
+        if unknown:
+            raise ValueError(f"Неизвестное значение фигуры: {', '.join(unknown)}")
+        return self
+
+
 class UserOut(BaseModel):
     id: int
     email: str
@@ -70,6 +88,7 @@ class UserOut(BaseModel):
     lon: float | None
     preferences: Preferences
     avatar: PhotoOut | None
+    figure: Figure | None
     onboarding_completed: bool
     created_at: UtcDatetime
 
@@ -88,6 +107,7 @@ class UserOut(BaseModel):
                 disliked_colors=user.disliked_colors,
             ),
             avatar=PhotoOut.from_photo(user.avatar) if user.avatar else None,
+            figure=Figure.model_construct(**user.figure) if user.figure else None,
             onboarding_completed=user.onboarding_completed,
             created_at=user.created_at,
         )
@@ -108,6 +128,7 @@ class UserUpdate(BaseModel):
     lon: float | None = Field(default=None, ge=-180, le=180)
     preferences: Preferences | None = None
     avatar_photo_id: int | None = None
+    figure: Figure | None = None
 
     @model_validator(mode="after")
     def check_coordinates(self) -> "UserUpdate":
