@@ -23,7 +23,7 @@ export default function ItemFacts({ item, label, warmthMax }) {
     // Пустой список сезонов — вещь всесезонная (API.md, Item)
     ['Сезон', seasons.length ? seasons.join(', ') : 'Всесезонная'],
     // Без стиля вещь подходит под любой
-    ['Стиль', item.style ? label('style', item.style) : 'Любой'],
+    ['Стиль', item.styles.length ? item.styles.map((s, i) => (i ? label('style', s).toLowerCase() : label('style', s))).join(', ') : 'Любой'],
     [
       'Теплота',
       <Box component="span" key="w" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>

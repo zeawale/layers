@@ -1,4 +1,4 @@
-import { api } from './client.js'
+import { api, mediaUrl } from './client.js'
 
 // Фото — раздел «Фото» в docs/API.md. Один и тот же файл годится и для вещи, и для профиля
 
@@ -19,4 +19,9 @@ export async function uploadPhoto(file) {
     if (UPLOAD_ERRORS[err.status]) err.message = UPLOAD_ERRORS[err.status]
     throw err
   }
+}
+
+// Адрес фото вещи для показа: вещь без фона, пока её нет — обычное фото (API.md, Photo)
+export function itemPhotoUrl(photo) {
+  return mediaUrl(photo?.cutout_url ?? photo?.url)
 }

@@ -12,7 +12,7 @@ export default function ColorRow({ title, values, label }) {
           {values.map((value) => <ColorDot key={value} value={value} label={label('color', value)} />)}
         </Box>
       ) : (
-        <Typography variant="body2" sx={{ color: 'text.disabled' }}>не выбраны</Typography>
+        <Typography variant="body2" sx={{ color: 'text.secondary' }}>не выбраны</Typography>
       )}
     </Box>
   )

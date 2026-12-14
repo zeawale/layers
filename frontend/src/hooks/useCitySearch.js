@@ -1,21 +1,9 @@
 import { useEffect, useRef, useState } from 'react'
 
-import { searchCities } from '../api/geo.js'
-
-// Название города по координатам бэк узнаёт только при сохранении (PATCH /users/me) —
-// до этого в поле эта подпись
-const MY_LOCATION = 'Моё местоположение'
+import { reverseCity, searchCities } from '../api/geo.js'
 
 // Геолокация: ответ на запрос доступа ждём не дольше 10 с, позицию не старше 10 минут берём из кеша
 const GEO_OPTIONS = { timeout: 10000, maximumAge: 600000 }
-
-// «Моё местоположение» — подпись, а не название: правка поля начинается с чистого листа.
-// Стёрли букву — поле пустое, дописали — остаётся только дописанное
-function withoutLocationLabel(value) {
-  if (value.startsWith(MY_LOCATION)) return value.slice(MY_LOCATION.length)
-  if (MY_LOCATION.startsWith(value)) return ''
-  return value
-}
 
 // Выбор города: подсказки GET /geo/cities при вводе и «Определить автоматически».
 // Общий для онбординга (1.6) и профиля (4.3). initialQuery — что стоит в поле сразу
@@ -26,7 +14,8 @@ export default function useCitySearch(initialQuery = '') {
   const [error, setError] = useState('')
   // Подсказок по запросу нет — «Город не найден» под полем (1.6.4)
   const [notFound, setNotFound] = useState(false)
-  // «Определить автоматически»: idle → locating (1.6.1) → located (1.6.2) или failed (1.6.3)
+  // «Определить автоматически»: idle → locating (1.6.1) → located (1.6.2) или failed (1.6.3).
+  // Город по координатам спрашиваем сразу (GET /geo/reverse): в поле название, а не «Моё местоположение»
   const [geo, setGeo] = useState('idle')
   const timer = useRef(null)
   // Номер последнего действия (ввод или геолокация). Ответы подсказок и геолокации приходят
@@ -38,8 +27,7 @@ export default function useCitySearch(initialQuery = '') {
     seq.current += 1
   }, [])
 
-  function changeQuery(input) {
-    const value = geo === 'located' ? withoutLocationLabel(input) : input
+  function changeQuery(value) {
     const id = ++seq.current
     setQuery(value)
     setSelected(null)
@@ -94,33 +82,33 @@ export default function useCitySearch(initialQuery = '') {
       return
     }
     setGeo('locating')
+    const failed = () => {
+      if (id === seq.current) setGeo('failed')
+    }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
         if (id !== seq.current) return
-        setSelected({ lat: pos.coords.latitude, lon: pos.coords.longitude })
-        setQuery(MY_LOCATION)
-        setGeo('located')
+        reverseCity(pos.coords.latitude, pos.coords.longitude)
+          .then((city) => {
+            if (id !== seq.current) return
+            // Дальше как выбранная подсказка: в PATCH /users/me уйдут city, lat и lon вместе (API.md)
+            setSelected(city)
+            setQuery(city.name)
+            setGeo('located')
+          })
+          // 404 — в точке нет города, 502 — геокодер молчит, нет сети: везде ручной ввод (1.6.3).
+          // Истёкшая сессия — уже идёт переход на вход
+          .catch((err) => !err.expired && failed())
       },
-      () => {
-        if (id === seq.current) setGeo('failed')
-      },
+      failed,
       GEO_OPTIONS,
     )
   }
 
   // Ошибка PATCH /users/me — показываем там же, где выбирали город (API.md, «Профиль»).
-  // По координатам 400 (точка в море) и 502 (Nominatim молчит) — «Не удалось определить город» (1.6.3), поле пустое для ручного ввода.
-  // По названию 400 — «Город не найден» под полем (1.6.4).
-  // Возвращает true, если ошибка про город и показана здесь; иначе экран показывает её сам
+  // По названию 400 — «Город не найден» под полем (1.6.4). Выбранный город приходит с названием и координатами —
+  // бэку искать его не нужно. Возвращает true, если ошибка про город и показана здесь; иначе экран показывает её сам
   function fail(err) {
-    const byCoords = selected?.lat != null && !selected?.name
-    if (byCoords && (err.status === 400 || err.status === 502)) {
-      seq.current += 1
-      setSelected(null)
-      setQuery('')
-      setGeo('failed')
-      return true
-    }
     if (!selected && err.status === 400) {
       setNotFound(true)
       return true
@@ -130,8 +118,8 @@ export default function useCitySearch(initialQuery = '') {
 
   // Поля для PATCH /users/me: выбранный город — с координатами, иначе по названию (API.md, «Профиль»)
   let fields = null
-  if (selected?.lat != null && selected?.lon != null) {
-    fields = { lat: selected.lat, lon: selected.lon, ...(selected.name && { city: selected.name }) }
+  if (selected) {
+    fields = { city: selected.name, lat: selected.lat, lon: selected.lon }
   } else if (query.trim()) {
     fields = { city: query.trim() }
   }

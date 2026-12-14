@@ -3,7 +3,7 @@ import ChevronRightIcon from '@mui/icons-material/ChevronRight'
 import FavoriteIcon from '@mui/icons-material/Favorite'
 import ThumbDownIcon from '@mui/icons-material/ThumbDown'
 
-import { mediaUrl } from '../../api/client.js'
+import { itemPhotoUrl } from '../../api/photos.js'
 import ItemPhoto from '../../components/ItemPhoto.jsx'
 import { conditionText, formatDayShort, formatTemp } from '../../format.js'
 
@@ -34,7 +34,8 @@ export default function HistoryRow({ outfit, onClick }) {
         {outfit.items.slice(0, 4).map((item, i) => (
           <ItemPhoto
             key={item.id}
-            src={mediaUrl(item.photo?.url)}
+            src={itemPhotoUrl(item.photo)}
+            whole
             sx={{ width: 46, borderRadius: '12px', bgcolor: 'background.default', border: '2px solid', borderColor: 'background.paper', ml: i ? '-10px' : 0, '& svg': { width: 20, height: 20 } }}
           />
         ))}

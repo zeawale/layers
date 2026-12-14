@@ -101,7 +101,7 @@ export default function ResetPassword() {
             minLength={8}
             autoComplete="new-password"
           />
-          <Typography variant="caption" component="p" sx={{ color: 'text.disabled', mt: 1.25 }}>Минимум 8 символов</Typography>
+          <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mt: 1.25 }}>Минимум 8 символов</Typography>
         </Box>
 
         <Button type="submit" variant="contained" size="large" disabled={loading} fullWidth sx={{ mt: 1 }}>

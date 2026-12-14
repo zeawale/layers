@@ -81,7 +81,7 @@ export default function Profile() {
         <Box sx={{ minWidth: 0 }}>
           <Typography variant="h3" noWrap>{user.name || 'Без имени'}</Typography>
           <Typography variant="body2" noWrap sx={{ color: 'text.secondary' }}>{user.email}</Typography>
-          <Typography variant="body2" sx={{ color: 'text.disabled' }}>В сервисе с {since(user.created_at)}</Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>В сервисе с {since(user.created_at)}</Typography>
         </Box>
       </ProfileCard>
 
@@ -106,7 +106,7 @@ export default function Profile() {
             ))}
           </Box>
         ) : (
-          <Typography variant="body2" sx={{ color: 'text.disabled' }}>Не выбран — подбираем вещи любого стиля</Typography>
+          <Typography variant="body2" sx={{ color: 'text.secondary' }}>Не выбран — подбираем вещи любого стиля</Typography>
         )}
       </ProfileCard>
 

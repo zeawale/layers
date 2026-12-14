@@ -3,7 +3,7 @@ import { Box, Typography } from '@mui/material'
 import CheckCircle from '../../components/CheckCircle.jsx'
 import ItemPhoto from '../../components/ItemPhoto.jsx'
 
-// Вещь в сетке гардероба (макеты 3.0, 3.10): фото 165×196 со скруглением 20 прямо на фоне, под ним название
+// Вещь в сетке гардероба (макеты 3.0, 3.10): вещь целиком на белой плитке 165×196 со скруглением 20, под ней название
 // и «Категория · цвет». selecting — режим выбора: кружок в углу фото; selected — тёмная рамка и галочка
 export default function ItemTile({ image, title, subtitle, selecting, selected, onClick }) {
   return (
@@ -22,6 +22,7 @@ export default function ItemTile({ image, title, subtitle, selecting, selected, 
     >
       <ItemPhoto
         src={image}
+        whole
         sx={{
           aspectRatio: '165 / 196',
           borderRadius: '20px',
@@ -39,7 +40,7 @@ export default function ItemTile({ image, title, subtitle, selecting, selected, 
         )}
       </ItemPhoto>
       <Typography variant="subtitle1" noWrap>{title}</Typography>
-      <Typography variant="subtitle2" noWrap sx={{ color: 'text.disabled' }}>{subtitle}</Typography>
+      <Typography variant="subtitle2" noWrap sx={{ color: 'text.secondary' }}>{subtitle}</Typography>
     </Box>
   )
 }

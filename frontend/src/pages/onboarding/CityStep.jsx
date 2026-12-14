@@ -48,7 +48,7 @@ export default function CityStep({ query, onQuery, cities, onSelect, onGeolocate
               <Box sx={{ flex: 1, minWidth: 0 }}>
                 <Typography variant="subtitle1" noWrap>{city.name}</Typography>
                 {(city.region || city.country) && (
-                  <Typography variant="body2" noWrap sx={{ color: 'text.disabled' }}>
+                  <Typography variant="body2" noWrap sx={{ color: 'text.secondary' }}>
                     {[city.region, city.country].filter(Boolean).join(', ')}
                   </Typography>
                 )}

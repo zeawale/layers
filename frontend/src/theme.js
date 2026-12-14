@@ -11,6 +11,7 @@ const theme = createTheme({
     error: { main: '#b8432f' },
     success: { main: '#3e7a52' },
     background: { default: '#f4f1ea', paper: '#ffffff' },
+    // disabled — только иконки и неактивное, не текст: контраст 2,4:1 (HANDBOOK 8, «Серый текст»)
     text: { primary: '#1c1b18', secondary: '#6f6a60', disabled: '#a39d91' },
     divider: '#e2dcd0',
     // Рамка контурных кнопок-«таблеток» — темнее разделителя (макеты 1.2.2, 2.0, 3.2)
@@ -116,14 +117,15 @@ const theme = createTheme({
       ],
     },
     MuiDivider: {
-      // Разделитель с подписью — «или» на входе (1.2): линии 2 px светлой заливкой, подпись серая 14
+      // Разделитель с подписью — «или» на входе (1.2): линии 2 px светлой заливкой, подпись серая 14.
+      // Серый — text.secondary: у text.disabled контраст 2,4:1 при норме 4,5:1 (HANDBOOK 8, «Серый текст»)
       styleOverrides: {
         withChildren: ({ theme }) => ({
           '&::before, &::after': { borderTopWidth: 2, borderTopColor: theme.palette.tint.neutral },
         }),
         wrapper: ({ theme }) => ({
           ...theme.typography.body2,
-          color: theme.palette.text.disabled,
+          color: theme.palette.text.secondary,
           paddingInline: theme.spacing(2),
         }),
       },

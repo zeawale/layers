@@ -12,7 +12,7 @@ const small = { minHeight: 32, px: 1.5, bgcolor: 'background.paper', borderColor
 export default function PhotoEditCard({ src, hasPhoto, uploading, disabled, error, onPick, onRemove }) {
   return (
     <Box sx={{ display: 'flex', gap: 1.75, p: 1.5, mb: 3, borderRadius: '20px', bgcolor: 'tint.neutral' }}>
-      <ItemPhoto src={src} sx={{ width: 84, aspectRatio: '84 / 100', borderRadius: '14px', bgcolor: 'background.paper' }}>
+      <ItemPhoto src={src} whole sx={{ width: 84, aspectRatio: '84 / 100', borderRadius: '14px', bgcolor: 'background.paper' }}>
         {uploading && (
           <Box sx={{ position: 'absolute', inset: 0, display: 'flex', alignItems: 'center', justifyContent: 'center', bgcolor: 'background.paper' }}>
             <CircularProgress size={24} />

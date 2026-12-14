@@ -5,8 +5,9 @@ import ItemPhoto from './ItemPhoto.jsx'
 
 // Подтверждение удаления — макеты 3.3 и 3.11: шторка снизу с отступом 16, всё по центру — фото вещи (если одна),
 // заголовок, пояснение, «Удалить» и «Отмена». image — адрес фото: undefined — без фото (несколько вещей),
-// null — вещь без фото, тогда вешалка. Пока идёт запрос, окно не закрывается и кнопки неактивны; ошибка — внутри окна
-export default function ConfirmDialog({ open, title, text, image, confirmLabel = 'Удалить', loading, error, onConfirm, onClose }) {
+// null — вещь без фото, тогда вешалка. Пока идёт запрос, окно не закрывается и кнопки неактивны; ошибка — внутри окна.
+// Та же шторка спрашивает «Выйти без сохранения?» — со своими подписями кнопок (LeaveFormDialog)
+export default function ConfirmDialog({ open, title, text, image, confirmLabel = 'Удалить', cancelLabel = 'Отмена', loading, error, onConfirm, onClose }) {
   const titleId = useId()
   return (
     <Dialog
@@ -17,7 +18,7 @@ export default function ConfirmDialog({ open, title, text, image, confirmLabel =
       slotProps={{ paper: { sx: { width: '100%', maxWidth: 358, m: 2, p: 3, borderRadius: '28px', textAlign: 'center' } } }}
     >
       {image !== undefined && (
-        <ItemPhoto src={image} sx={{ width: 88, mx: 'auto', mb: 2, borderRadius: '16px', bgcolor: 'background.default' }} />
+        <ItemPhoto src={image} whole sx={{ width: 88, mx: 'auto', mb: 2, borderRadius: '16px', bgcolor: 'background.default' }} />
       )}
       <Typography id={titleId} variant="h3" component="h2" sx={{ mb: 1, overflowWrap: 'anywhere' }}>{title}</Typography>
       <Typography sx={{ color: 'text.secondary' }}>{text}</Typography>
@@ -26,7 +27,7 @@ export default function ConfirmDialog({ open, title, text, image, confirmLabel =
         <Button variant="contained" color="error" size="large" fullWidth onClick={onConfirm} disabled={loading}>
           {loading ? 'Удаляем…' : confirmLabel}
         </Button>
-        <Button variant="outlined" size="large" fullWidth onClick={onClose} disabled={loading}>Отмена</Button>
+        <Button variant="outlined" size="large" fullWidth onClick={onClose} disabled={loading}>{cancelLabel}</Button>
       </Box>
     </Dialog>
   )

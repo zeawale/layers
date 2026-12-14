@@ -4,8 +4,9 @@ import { Box, Button, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 
-import { getToken, mediaUrl } from '../api/client.js'
+import { getToken } from '../api/client.js'
 import { deleteItem, getItem } from '../api/items.js'
+import { itemPhotoUrl } from '../api/photos.js'
 import BackButton from '../components/BackButton.jsx'
 import ConfirmDialog from '../components/ConfirmDialog.jsx'
 import ItemPhoto from '../components/ItemPhoto.jsx'
@@ -72,14 +73,13 @@ export default function ItemDetails() {
   return (
     <Box sx={{ maxWidth: 390, mx: 'auto', minHeight: '100vh', pb: 4 }}>
       <Box sx={{ position: 'relative' }}>
-        <ItemPhoto src={mediaUrl(item.photo?.url)} sx={{ aspectRatio: '390 / 414', bgcolor: 'background.paper' }} />
-        {/* Поверх фото без рамки, как на 3.2 */}
-        <BackButton onClick={() => toWardrobe()} sx={{ position: 'absolute', top: 20, left: 20, border: 0 }} />
+        <ItemPhoto src={itemPhotoUrl(item.photo)} whole sx={{ aspectRatio: '390 / 414', bgcolor: 'background.paper' }} />
+        <BackButton onClick={() => toWardrobe()} sx={{ position: 'absolute', top: 20, left: 20 }} />
       </Box>
 
       {/* «Лист» со скруглёнными верхними углами заходит на фото, как в макете */}
       <Box sx={{ position: 'relative', mt: -1.75, px: 3, pt: 3.5, borderRadius: '24px 24px 0 0', bgcolor: 'background.default' }}>
-        <Typography variant="overline" component="p" sx={{ color: 'text.disabled' }}>
+        <Typography variant="overline" component="p" sx={{ color: 'text.secondary' }}>
           {label('category', item.category)} · добавлена {formatDate(item.created_at, false)}
         </Typography>
         {/* Название до 100 символов без пробелов не должно вылезать за экран */}
@@ -104,7 +104,7 @@ export default function ItemDetails() {
 
         <ConfirmDialog
           open={confirmOpen}
-          image={mediaUrl(item.photo?.url)}
+          image={itemPhotoUrl(item.photo)}
           title={`Удалить «${item.name}»?`}
           text="Вещь пропадёт из гардероба и больше не попадёт в комплекты."
           loading={deleting}

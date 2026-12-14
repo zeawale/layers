@@ -93,7 +93,7 @@ export default function Login() {
         {/* Разделитель «или» (1.2) */}
         <Divider sx={{ mt: 2 }}>или</Divider>
 
-        <Typography variant="body2" align="center" sx={{ color: 'text.disabled', mt: 2 }}>
+        <Typography variant="body2" align="center" sx={{ color: 'text.secondary', mt: 2 }}>
           Нет аккаунта?{' '}
           <Link component={RouterLink} to="/register" variant="subtitle1" sx={{ ml: 0.5 }}>
             Создать

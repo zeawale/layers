@@ -1,6 +1,6 @@
 import { Box } from '@mui/material'
 
-import { mediaUrl } from '../../api/client.js'
+import { itemPhotoUrl } from '../../api/photos.js'
 import ItemTile from './ItemTile.jsx'
 
 // Сетка вещей в две колонки (макеты 3.0, 3.10). minmax(0, 1fr): длинное название не раздвигает колонку шире экрана.
@@ -12,7 +12,7 @@ export default function ItemGrid({ items, label, selected, onOpen, onToggle }) {
       {items.map((item) => (
         <ItemTile
           key={item.id}
-          image={mediaUrl(item.photo?.url)}
+          image={itemPhotoUrl(item.photo)}
           title={item.name}
           subtitle={`${label('category', item.category)} · ${label('color', item.color).toLowerCase()}`}
           selecting={selecting}

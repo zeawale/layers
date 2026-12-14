@@ -104,7 +104,7 @@ export default function Register() {
           {loading ? 'Регистрируем…' : 'Создать аккаунт'}
         </Button>
 
-        <Typography variant="body2" align="center" sx={{ color: 'text.disabled' }}>
+        <Typography variant="body2" align="center" sx={{ color: 'text.secondary' }}>
           Уже есть аккаунт?{' '}
           <Link component={RouterLink} to="/login" variant="subtitle1" sx={{ ml: 0.5 }}>
             Войти

@@ -63,7 +63,7 @@ export default function FeedbackBar({ feedback, busy, onRate, onWorn, past = fal
         {`${worn ? 'Надет' : 'Отметить: надет'} ${past ? 'в этот день' : 'сегодня'}`}
       </Button>
       {!past && (
-        <Typography variant="caption" component="p" align="center" sx={{ color: 'text.disabled', mt: 1.5, px: 3 }}>
+        <Typography variant="caption" component="p" align="center" sx={{ color: 'text.secondary', mt: 1.5, px: 3 }}>
           {worn ? 'Сними отметку, чтобы сменить вариант' : 'После отметки «надет» варианты на сегодня не меняются'}
         </Typography>
       )}
