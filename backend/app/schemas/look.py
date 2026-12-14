@@ -20,14 +20,35 @@ def _no_repeats(ids: list[int]) -> list[int]:
 ItemIds = Annotated[list[int], Field(min_length=1, max_length=LOOK_ITEMS_MAX), AfterValidator(_no_repeats)]
 
 
-# Сдвиг вещи пальцем: доля ширины (dx) и высоты (dy) фигуры, плюс — вправо и вниз (API.md, Look)
+# Как вещь лежит на фигуре (API.md, Look, shifts): сдвиг — доля ширины (dx) и высоты (dy) фигуры,
+# плюс — вправо и вниз; масштаб и поворот пальцами; half — половина вещи, None — как решит фигура
 Offset = Annotated[float, Field(ge=-0.5, le=0.5)]
+Scale = Annotated[float, Field(ge=0.5, le=2)]
+Rotate = Annotated[float, Field(ge=-180, le=180)]
 
 
 class Shift(BaseModel):
     item_id: int
-    dx: Offset
-    dy: Offset
+    dx: Offset = 0
+    dy: Offset = 0
+    scale: Scale = 1
+    rotate: Rotate = 0
+    half: bool | None = None
+
+    @classmethod
+    def from_layer(cls, layer) -> "Shift":
+        return cls(
+            item_id=layer.item_id,
+            dx=round(layer.dx, 4),
+            dy=round(layer.dy, 4),
+            scale=round(layer.scale, 4),
+            rotate=round(layer.rotate, 2),
+            half=layer.half,
+        )
+
+    @property
+    def changed(self) -> bool:
+        return bool(self.dx or self.dy or self.scale != 1 or self.rotate or self.half is not None)
 
 
 def check_shifts(item_ids: list[int], shifts: list[Shift]) -> None:
@@ -83,11 +104,7 @@ class LookOut(BaseModel):
             id=look.id,
             name=look.name,
             items=[ItemOut.from_item(item) for item in look.items],
-            shifts=[
-                Shift(item_id=layer.item_id, dx=round(layer.dx, 4), dy=round(layer.dy, 4))
-                for layer in look.layers
-                if layer.dx or layer.dy
-            ],
+            shifts=[shift for shift in map(Shift.from_layer, look.layers) if shift.changed],
             created_at=look.created_at,
             updated_at=look.updated_at,
         )

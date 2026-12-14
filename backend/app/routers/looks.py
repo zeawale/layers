@@ -82,16 +82,22 @@ def own_items(db: Session, user: User, item_ids: list[int]) -> dict[int, Item]:
 
 def layers(db: Session, user: User, item_ids: list[int], shifts: list[Shift]) -> list[LookItem]:
     items = own_items(db, user, item_ids)
-    moved = {shift.item_id: shift for shift in shifts}
-    return [
-        LookItem(
-            item=items[item_id],
-            position=position,
-            dx=moved[item_id].dx if item_id in moved else 0,
-            dy=moved[item_id].dy if item_id in moved else 0,
+    placed = {shift.item_id: shift for shift in shifts}
+    layers = []
+    for position, item_id in enumerate(item_ids):
+        shift = placed.get(item_id) or Shift(item_id=item_id)
+        layers.append(
+            LookItem(
+                item=items[item_id],
+                position=position,
+                dx=shift.dx,
+                dy=shift.dy,
+                scale=shift.scale,
+                rotate=shift.rotate,
+                half=shift.half,
+            )
         )
-        for position, item_id in enumerate(item_ids)
-    ]
+    return layers
 
 
 def get_own_look(db: Session, user: User, look_id: int) -> Look:
