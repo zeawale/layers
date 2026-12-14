@@ -29,6 +29,9 @@ erDiagram
     weather_records ||--o{ outfits : "погода комплекта"
     outfits ||--o{ outfit_items : "состоит из"
     items ||--o{ outfit_items : "входит в"
+    users ||--o{ looks : "собрал"
+    looks ||--o{ look_items : "состоит из"
+    items ||--o{ look_items : "входит в"
 
     users {
         int id PK
@@ -64,6 +67,14 @@ erDiagram
         int outfit_id PK, FK
         int item_id PK, FK
     }
+    looks {
+        int id PK
+        int user_id FK
+    }
+    look_items {
+        int look_id PK, FK
+        int item_id PK, FK
+    }
     partner_products {
         int id PK
     }
@@ -87,6 +98,7 @@ erDiagram
 | liked_colors | text[] | not null, default '{}' | значения из attributes.md: color |
 | disliked_colors | text[] | not null, default '{}' | значения из attributes.md: color |
 | avatar_photo_id | int | FK → photos.id, unique, on delete set null | фото профиля; `null` — нет фото. Фото, привязанное к вещи, сюда привязать нельзя (проверяет бэк) |
+| figure | jsonb | | фигура в конструкторе: `body`, `size`, `legs`, `hair`, `hair_color`, значения — API.md, «Фигура»; `null` — по умолчанию (с 2026-12-14) |
 | created_at | timestamptz | not null, default now() | |
 | updated_at | timestamptz | not null, default now() | |
 
@@ -194,6 +206,7 @@ erDiagram
 | missing | text[] | not null, default '{}' | категории, которых не хватило в гардеробе |
 | rating | text | только `like`, `dislike` | `null` — не оценён |
 | worn | boolean | not null, default false | надел ли комплект |
+| custom | boolean | not null, default false | собран вручную в конструкторе (`POST /outfit/today/custom`), а не движком; в лимит вариантов не входит (с 2026-12-14) |
 | feedback_at | timestamptz | | когда оценили; `null` — не оценён, тогда в API `feedback: null` |
 | created_at | timestamptz | not null, default now() | |
 
@@ -213,6 +226,32 @@ erDiagram
 Первичный ключ — пара (`outfit_id`, `item_id`). Отдельный индекс по `item_id`: первичный ключ начинается с `outfit_id` и поиску по вещи не помогает, а по вещи ищут история носки и удаление вещи.
 
 Удалённая вещь пропадает из всех комплектов, где была, включая сегодняшний: её строки здесь удаляются каскадом. Сами комплекты остаются вместе с погодой, объяснением, оценкой и отметкой «надет» — история не теряет дни. `explanation` не переписывается и может упоминать вещь, которой в комплекте уже нет. Решено 7 октября (см. API.md, `DELETE /items/{id}`).
+
+### looks
+
+«Мои комплекты» — собранные в конструкторе (с 2026-12-14). Без даты и погоды: это не комплект дня.
+
+| Поле | Тип | Ограничения | Описание |
+|---|---|---|---|
+| id | serial | PK | |
+| user_id | int | FK → users.id, not null | индекс: список комплектов человека |
+| name | text | | до 50 символов; `null` — без названия |
+| created_at | timestamptz | not null, default now() | |
+| updated_at | timestamptz | not null, default now() | сортировка списка; меняется и при правке вещей |
+
+Не больше 100 комплектов на человека — проверяет бэк.
+
+### look_items
+
+Вещи комплекта в порядке слоёв.
+
+| Поле | Тип | Ограничения | Описание |
+|---|---|---|---|
+| look_id | int | FK → looks.id, on delete cascade, not null | |
+| item_id | int | FK → items.id, on delete cascade, not null | |
+| position | smallint | not null, ≥ 0 | слой: 0 — самый нижний |
+
+Первичный ключ — пара (`look_id`, `item_id`): одна вещь в комплекте один раз. Отдельный индекс по `item_id` — для удаления вещи, как у `outfit_items`. Пересборка комплекта заменяет его строки целиком, поэтому уникальность `position` в базе не проверяем.
 
 ### История носки
 
@@ -244,4 +283,5 @@ erDiagram
 - `items` → `item_seasons`: одна вещь — несколько сезонов (один-ко-многим).
 - `outfits` → `weather_records`: много комплектов — одна погодная запись (все варианты одного дня собраны на одной погоде).
 - `outfits` ↔ `items` через `outfit_items`: многие-ко-многим — в одном комплекте несколько вещей, одна вещь входит в разные комплекты в разные дни.
+- `users` → `looks`: один пользователь — много своих комплектов; `looks` ↔ `items` через `look_items`: многие-ко-многим, с порядком слоёв.
 - `partner_products` ни к чему не привязана — подбирается на лету по совпадению `category`, `color`, `style`, `warmth`, `water_resistance` с тем, чего не хватило в `missing` (API.md, «Как бэк подбирает товары»).
