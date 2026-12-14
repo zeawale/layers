@@ -107,7 +107,7 @@ def failed_checks(request: OutfitRequest, needs: Needs) -> dict[int, list[str]]:
         "warmth": lambda item: abs(item.warmth - needs.target(item.category)) <= WARMTH_TOLERANCE,
         "waterproof": lambda item: item.category != "outerwear" or not needs.wet or item.water_resistance,
         "disliked": lambda item: item.color not in preferences.disliked_colors,
-        "style": lambda item: not preferences.styles or not item.style or item.style in preferences.styles,
+        "style": lambda item: not preferences.styles or not item.styles or bool(item.styles & preferences.styles),
         "worn_yesterday": lambda item: item.id not in request.worn_yesterday,
     }
     return {item.id: [name for name in CHECKS if not checks[name](item)] for item in request.wardrobe}
@@ -167,7 +167,7 @@ def item_score(item: ItemInput, request: OutfitRequest, needs: Needs, failed: di
     score -= sum(PENALTIES.get(name, 0.0) for name in failed[item.id])
     if item.color in preferences.liked_colors:
         score += LIKED_COLOR_BONUS
-    if item.style in preferences.styles:
+    if item.styles & preferences.styles:
         score += EXACT_STYLE_BONUS
     if item.category == "footwear" and needs.wet and item.water_resistance:
         score += WATERPROOF_FOOTWEAR_BONUS

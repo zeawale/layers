@@ -11,5 +11,6 @@ class GuessOut(BaseModel):
 
 
 class RecognitionOut(BaseModel):
+    clothing: bool
     category: GuessOut
     color: GuessOut

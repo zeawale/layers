@@ -242,7 +242,7 @@ def build(
                 category=item.category,
                 color=item.color,
                 warmth=item.warmth,
-                style=item.style,
+                styles=frozenset(item.styles),
                 seasons=frozenset(season.season for season in item.seasons),
                 water_resistance=item.water_resistance,
             )

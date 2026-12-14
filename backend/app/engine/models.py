@@ -22,7 +22,7 @@ class ItemInput:
     category: str
     color: str
     warmth: int
-    style: str | None
+    styles: frozenset[str]  # пусто — подходит под любой стиль
     seasons: frozenset[str]
     water_resistance: bool
 

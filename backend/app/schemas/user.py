@@ -93,6 +93,12 @@ class UserOut(BaseModel):
         )
 
 
+class UserStats(BaseModel):
+    items: int
+    outfits: int
+    liked: int
+
+
 class UserUpdate(BaseModel):
     """Тело PATCH /users/me. Все поля необязательные: меняем только присланные."""
 

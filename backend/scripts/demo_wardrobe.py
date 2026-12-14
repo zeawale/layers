@@ -109,7 +109,7 @@ def main() -> int:
             else:
                 updated += 1
             item.category, item.color, item.warmth = category, color, warmth
-            item.style, item.water_resistance = style, water_resistance
+            item.styles, item.water_resistance = [style] if style else [], water_resistance
             # Сезоны правим поштучно: при замене списка целиком та же строка удалится и вставится заново
             item.seasons = [season for season in item.seasons if season.season in seasons]
             have = {season.season for season in item.seasons}

@@ -35,6 +35,9 @@ Color = Annotated[str, _one_of("color", "Неизвестный цвет")]
 Style = Annotated[str, _one_of("style", "Неизвестный стиль")]
 Season = Annotated[str, _one_of("season", "Неизвестный сезон")]
 Seasons = Annotated[list[Season], AfterValidator(_seasons_in_order)]
+STYLE_ORDER = [option["value"] for option in ATTRIBUTES["style"]]
+# Без повторов и в порядке справочника, как сезоны
+Styles = Annotated[list[Style], AfterValidator(lambda styles: sorted(set(styles), key=STYLE_ORDER.index))]
 Warmth = Annotated[int, Field(ge=1, le=5)]
 
 
@@ -43,7 +46,7 @@ class ItemCreate(BaseModel):
     category: Category
     color: Color
     warmth: Warmth
-    style: Style | None = None
+    styles: Styles = []
     season: Seasons = []
     water_resistance: bool = False
     photo_id: int | None = None
@@ -56,17 +59,17 @@ class ItemUpdate(BaseModel):
     category: Category | None = None
     color: Color | None = None
     warmth: Warmth | None = None
-    style: Style | None = None
+    styles: Styles | None = None
     season: Seasons | None = None
     water_resistance: bool | None = None
     photo_id: int | None = None
 
     @model_validator(mode="after")
     def check_required_not_cleared(self) -> "ItemUpdate":
-        # null можно прислать только туда, где он что-то значит: style и photo_id
+        # null можно прислать только туда, где он что-то значит: photo_id. Стили очищаются пустым списком
         cleared = [
             field
-            for field in ("name", "category", "color", "warmth", "season", "water_resistance")
+            for field in ("name", "category", "color", "warmth", "styles", "season", "water_resistance")
             if field in self.model_fields_set and getattr(self, field) is None
         ]
         if cleared:
@@ -86,7 +89,7 @@ class ItemOut(BaseModel):
     category: str
     color: str
     warmth: int
-    style: str | None
+    styles: list[str]
     season: list[str]
     water_resistance: bool
     photo: PhotoOut | None
@@ -101,7 +104,7 @@ class ItemOut(BaseModel):
             category=item.category,
             color=item.color,
             warmth=item.warmth,
-            style=item.style,
+            styles=item.styles,
             season=_seasons_in_order([s.season for s in item.seasons]),
             water_resistance=item.water_resistance,
             photo=PhotoOut.from_photo(item.photo) if item.photo else None,

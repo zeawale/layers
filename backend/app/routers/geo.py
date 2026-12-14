@@ -30,3 +30,15 @@ def get_cities(q: str = Query(min_length=2)) -> CitiesOut:
                 lon=round(city.lon, 2),
             )
     return CitiesOut(cities=list(unique.values()))
+
+
+@router.get("/reverse")
+def get_city_by_coordinates(lat: float = Query(ge=-90, le=90), lon: float = Query(ge=-180, le=180)) -> CityOut:
+    try:
+        city = geo.place_by_coordinates(lat, lon)
+    except geo.GeoServiceError:
+        raise HTTPException(status_code=status.HTTP_502_BAD_GATEWAY, detail=geo.CITY_BY_COORDINATES_FAILED)
+    if city is None:
+        raise HTTPException(status_code=status.HTTP_404_NOT_FOUND, detail=geo.CITY_BY_COORDINATES_FAILED)
+    # Координаты — присланные, а не центр города: их фронт отправит в PATCH /users/me (API.md)
+    return CityOut(name=city.name, region=city.region, country=city.country, lat=round(lat, 2), lon=round(lon, 2))
