@@ -75,6 +75,7 @@ class OutfitOut(BaseModel):
     date: dt.date
     variant: int
     selected: bool
+    custom: bool
     weather: WeatherOut
     items: list[ItemOut]
     explanation: str
@@ -97,6 +98,7 @@ class OutfitOut(BaseModel):
             date=outfit.date,
             variant=outfit.variant,
             selected=outfit.selected,
+            custom=outfit.custom,
             weather=WeatherOut.from_record(outfit.weather),
             items=[ItemOut.from_item(item) for item in items],
             explanation=outfit.explanation,

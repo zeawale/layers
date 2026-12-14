@@ -42,6 +42,8 @@ class Outfit(Base):
     worn: Mapped[bool] = mapped_column(
         Boolean, server_default="false"
     )
+    # Собран в конструкторе (POST /outfit/today/custom), а не движком: в лимит вариантов не входит
+    custom: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
     feedback_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )

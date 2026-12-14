@@ -52,6 +52,10 @@ def update_me(
     if "avatar_photo_id" in sent:
         set_avatar(user, body.avatar_photo_id, db)
 
+    if "figure" in sent:
+        # null — вернуться к фигуре по умолчанию (API.md, «Фигура»)
+        user.figure = body.figure.model_dump() if body.figure else None
+
     db.commit()
     db.refresh(user)
     return UserOut.from_user(user)

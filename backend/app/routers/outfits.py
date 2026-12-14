@@ -10,12 +10,15 @@ from app.config import settings
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Item, Outfit, OutfitItem, User, WeatherRecord
+from app.routers.looks import own_items
+from app.schemas.look import CustomOutfitIn
 from app.schemas.outfit import FeedbackIn, HistoryOut, OutfitDayOut, OutfitOut
 from app.services import partners, weather
 
 router = APIRouter(prefix="/outfit", tags=["outfit"])
 
 WORN = "Комплект на сегодня уже отмечен как надетый. Сними отметку, чтобы выбрать другой"
+CUSTOM_EXPLANATION = "Комплект собран в конструкторе."
 HISTORY_DAYS = 30
 RATINGS_DAYS = 30
 
@@ -63,7 +66,8 @@ def regenerate(user: User = Depends(get_current_user), db: Session = Depends(get
     variants = day_variants(db, user, record.date)
     if any(variant.worn for variant in variants):
         raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=WORN)
-    if len(variants) >= settings.outfit_variants_max:
+    # Свои варианты из конструктора лимит не тратят (API.md, OutfitDay)
+    if sum(not variant.custom for variant in variants) >= settings.outfit_variants_max:
         raise HTTPException(
             status_code=status.HTTP_429_TOO_MANY_REQUESTS, detail="На сегодня вариантов больше нет"
         )
@@ -81,6 +85,43 @@ def regenerate(user: User = Depends(get_current_user), db: Session = Depends(get
     unselect(db, variants)
     number = max((variant.variant for variant in variants), default=0) + 1
     add_variant(db, user, record, result, wardrobe, number)
+    db.commit()
+    return day_out(db, user, day_variants(db, user, record.date))
+
+
+@router.post("/today/custom", status_code=status.HTTP_201_CREATED)
+def wear_custom(
+    body: CustomOutfitIn,
+    user: User = Depends(get_current_user),
+    db: Session = Depends(get_db),
+) -> OutfitDayOut:
+    """«Надеть сегодня» в конструкторе: свой комплект становится комплектом дня (API.md)."""
+    items = own_items(db, user, body.item_ids)
+    record = today_weather(db, user)
+    lock_user(db, user)
+    variants = day_variants(db, user, record.date)
+    if any(variant.worn for variant in variants):
+        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=WORN)
+
+    # Тот же набор уже есть среди вариантов — выбираем его, а не плодим копию
+    same = next((v for v in variants if {item.id for item in v.items} == set(body.item_ids)), None)
+    unselect(db, variants)
+    if same is not None:
+        same.selected = True
+    else:
+        db.add(
+            Outfit(
+                user_id=user.id,
+                date=record.date,
+                variant=max((variant.variant for variant in variants), default=0) + 1,
+                selected=True,
+                custom=True,
+                weather_record_id=record.id,
+                explanation=CUSTOM_EXPLANATION,
+                missing=[],
+                items=list(items.values()),
+            )
+        )
     db.commit()
     return day_out(db, user, day_variants(db, user, record.date))
 
