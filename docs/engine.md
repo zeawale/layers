@@ -64,7 +64,7 @@ class ItemInput:
     category: str              # значения — из attributes.md
     color: str
     warmth: int                # 1–5
-    style: str | None          # None — подходит под любой стиль
+    styles: frozenset[str]     # пусто — подходит под любой стиль
     seasons: frozenset[str]    # пусто — всесезонная
     water_resistance: bool
 
