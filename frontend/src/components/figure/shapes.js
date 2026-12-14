@@ -3,7 +3,7 @@
 
 export const VIEW_W = 200
 export const VIEW_H = 480
-const CX = 100
+export const CX = 100
 
 // Пропорции. size — ширина (S/M/L), legs — длина ног; голова и торс одинаковые
 const BODY = {
@@ -13,13 +13,13 @@ const BODY = {
 const SIZE = { s: 0.9, m: 1, l: 1.14 }
 const LEGS = { short: 186, normal: 208, long: 230 }
 
-const HEAD_Y = 48
-const SHOULDER_Y = 92
+export const HEAD_Y = 48
+export const SHOULDER_Y = 92
 const WAIST_Y = 172
 const HIP_Y = 206
 
 // Сглаженный путь через точки (Catmull-Rom → кривые Безье)
-function smooth(points, closed = true) {
+export function smooth(points, closed = true) {
   const p = points
   const n = p.length
   const at = (i) => p[closed ? (i + n) % n : Math.max(0, Math.min(n - 1, i))]
@@ -108,11 +108,25 @@ export function bodyShapes(figure) {
   }
 }
 
-// Где лежит вещь каждой категории: рамка в долях viewBox. Вещь вписывается в рамку целиком (contain),
-// прижата к верху — платье от плеч, брюки от талии. Рамки щедрые: у вещи на вешалке рукава разведены
-export function slotBox(category, figure) {
+// Аксессуар по названию вещи: в справочнике у аксессуаров нет подвида (attributes.md, category),
+// а шапка, шарф и сумка лежат на фигуре в разных местах. Не узнали — у бедра, как сумка
+const ACCESSORY_PLACES = [
+  ['head', /шапк|кепк|панам|берет|бейсболк|шляп|бини|ушанк|повязк/i],
+  ['eyes', /очк/i],
+  ['neck', /шарф|платок|снуд|галстук|бус|колье|цеп|шейн/i],
+  ['hands', /перчат|варежк|рукавиц|митенк/i],
+  ['waist', /ремен|ремн|пояс/i],
+]
+export function accessoryPlace(name = '') {
+  return ACCESSORY_PLACES.find(([, re]) => re.test(name))?.[0] ?? 'side'
+}
+
+// Где лежит вещь: рамка в координатах viewBox и прижатие картинки в рамке (align — CSS object-position).
+// Вещь вписывается в рамку целиком (contain): платье от плеч, брюки от талии, обувь стоит на полу.
+// Рамки щедрые: у вещи на вешалке рукава разведены
+export function slotBox(category, figure, name) {
   const m = measure(figure)
-  const box = (halfW, top, bottom) => ({ left: CX - halfW, top, width: halfW * 2, height: bottom - top })
+  const box = (halfW, top, bottom, align = 'center top', cx = CX) => ({ left: cx - halfW, top, width: halfW * 2, height: bottom - top, align })
   switch (category) {
     case 'outerwear':
       return box(m.shoulder + 22, SHOULDER_Y - 14, HIP_Y + 90)
@@ -123,9 +137,22 @@ export function slotBox(category, figure) {
     case 'bottom':
       return box(m.hip + 12, WAIST_Y - 6, m.ankleY + 4)
     case 'footwear':
-      return box(m.hip + 6, m.ankleY - 22, m.footY + 8)
+      return box(m.hip + 4, m.ankleY - 24, m.footY + 4, 'center bottom')
     case 'accessory':
-      return box(m.shoulder + 4, HEAD_Y + m.headRy - 10, SHOULDER_Y + 40)
+      switch (accessoryPlace(name)) {
+        case 'head':
+          return box(m.headRx + 8, HEAD_Y - m.headRy - 16, HEAD_Y - m.headRy * 0.2, 'center bottom')
+        case 'eyes':
+          return box(m.headRx + 1, HEAD_Y - 9, HEAD_Y + 5, 'center')
+        case 'neck':
+          return box(m.shoulder - 4, HEAD_Y + m.headRy - 8, SHOULDER_Y + 46)
+        case 'hands':
+          return box(m.shoulder * 0.8 + 18, m.handY - 18, m.handY + 16, 'center')
+        case 'waist':
+          return box(m.waist + 10, WAIST_Y - 10, WAIST_Y + 12, 'center')
+        default:
+          return box(22, HIP_Y - 34, HIP_Y + 30, 'center', CX + m.hip + 16)
+      }
     default:
       return box(m.shoulder + 18, SHOULDER_Y - 12, HIP_Y + 28)
   }
@@ -133,109 +160,3 @@ export function slotBox(category, figure) {
 
 // Порядок слоёв по умолчанию, снизу вверх: обувь под брюками не видна, куртка поверх всего
 export const LAYER_ORDER = ['footwear', 'bottom', 'dress', 'top', 'outerwear', 'accessory']
-
-// Причёски: behind — за телом (затылок, хвост, пучок), back — пряди поверх плеч и одежды,
-// front — поверх головы (макушка, чёлка), braid — коса через плечо.
-// Строятся от размера головы, поэтому садятся и на мужскую, и на женскую голову
-
-export function hairShapes(hair, figure) {
-  const { headRx: rx, headRy: ry } = measure(figure)
-  const x = (dx) => CX + dx
-  const top = HEAD_Y - ry
-  // Шапка волос по верху головы: от висков через макушку; depth — толщина над головой, brow — до какой высоты спускается
-  const cap = (depth, brow, fringe = 0) =>
-    `M${x(-rx - 1.5)},${HEAD_Y + brow} C${x(-rx - 3)},${top - depth + 4} ${x(-rx * 0.5)},${top - depth} ${x(0)},${top - depth}` +
-    ` C${x(rx * 0.5)},${top - depth} ${x(rx + 3)},${top - depth + 4} ${x(rx + 1.5)},${HEAD_Y + brow}` +
-    ` C${x(rx - 1)},${HEAD_Y - ry * 0.45} ${x(rx * 0.4)},${HEAD_Y - ry * 0.62 + fringe} ${x(0)},${HEAD_Y - ry * 0.55 + fringe}` +
-    ` C${x(-rx * 0.4)},${HEAD_Y - ry * 0.62 + fringe} ${x(-rx + 1)},${HEAD_Y - ry * 0.45} ${x(-rx - 1.5)},${HEAD_Y + brow} Z`
-  // Волосы сзади до уровня bottom: прямые, ширина у низа — spread
-  const fall = (bottom, spread, wave = 0) => {
-    const pts = [
-      [x(-rx - 3), HEAD_Y - ry * 0.2],
-      [x(-rx - 3), top + 2],
-      [x(0), top - 4],
-      [x(rx + 3), top + 2],
-      [x(rx + 3), HEAD_Y - ry * 0.2],
-    ]
-    const steps = 4
-    for (let i = 1; i <= steps; i++) {
-      const y = HEAD_Y + ((bottom - HEAD_Y) * i) / steps
-      const w = rx + 3 + ((spread - rx - 3) * i) / steps + (wave && i < steps ? (i % 2 ? wave : -wave) : 0)
-      pts.push([x(w), y])
-    }
-    pts.push([x(rx * 0.3), bottom + 2])
-    pts.push([x(-rx * 0.3), bottom + 2])
-    for (let i = steps; i >= 1; i--) {
-      const y = HEAD_Y + ((bottom - HEAD_Y) * i) / steps
-      const w = rx + 3 + ((spread - rx - 3) * i) / steps + (wave && i < steps ? (i % 2 ? -wave : wave) : 0)
-      pts.push([x(-w), y])
-    }
-    return smooth(pts)
-  }
-  // Пряди по бокам лица до уровня bottom: лежат поверх плеч и одежды, между ними видны шея и грудь
-  const strands = (bottom, width, wave = 0) => {
-    const side = (k) => {
-      const pts = [
-        [x(k * (rx - 2)), HEAD_Y - ry * 0.3],
-        [x(k * (rx + 4)), HEAD_Y],
-        [x(k * (rx + 5 + wave)), HEAD_Y + (bottom - HEAD_Y) * 0.4],
-        [x(k * (rx + 3 - wave)), HEAD_Y + (bottom - HEAD_Y) * 0.75],
-        [x(k * (rx + 2)), bottom],
-        [x(k * (rx + 2 - width)), bottom - 4],
-        [x(k * (rx + 1 - width + wave)), HEAD_Y + (bottom - HEAD_Y) * 0.6],
-        [x(k * (rx - 1)), HEAD_Y + ry * 0.4],
-      ]
-      return smooth(pts)
-    }
-    return `${side(1)} ${side(-1)}`
-  }
-  // Облако кудрей: бугорки по эллипсу вокруг головы
-  const cloud = (r, bumps) => {
-    let d = ''
-    for (let i = 0; i < bumps; i++) {
-      const a = Math.PI * (0.92 + (1.16 * i) / (bumps - 1))
-      const cx = x(Math.cos(a) * (rx + 6)), cy = HEAD_Y - 2 + Math.sin(a) * (ry + 6)
-      d += `M${cx + r},${cy} a${r},${r} 0 1,0 ${-2 * r},0 a${r},${r} 0 1,0 ${2 * r},0 `
-    }
-    return d
-  }
-  switch (hair) {
-    case 'buzz':
-      return { front: cap(1.5, -ry * 0.25) }
-    case 'short':
-      return { front: cap(5, -ry * 0.15, 3) }
-    case 'pixie':
-      return { front: cap(6, ry * 0.15, 8) }
-    case 'bob':
-      return { behind: fall(HEAD_Y + ry + 6, rx + 7), front: cap(5, ry * 0.4, 10) }
-    case 'lob':
-      return { behind: fall(SHOULDER_Y + 8, rx + 9), back: strands(SHOULDER_Y + 8, 9), front: cap(5, ry * 0.4, 4) }
-    case 'long':
-      return { behind: fall(SHOULDER_Y + 62, rx + 10), back: strands(SHOULDER_Y + 62, 11), front: cap(4, ry * 0.5, 2) }
-    case 'wavy':
-      return { behind: fall(SHOULDER_Y + 56, rx + 13, 3.5), back: strands(SHOULDER_Y + 56, 13, 3), front: cap(5, ry * 0.5, 3) }
-    case 'curly':
-      return { behind: cloud(10, 11) + fall(HEAD_Y + ry + 14, rx + 12, 2), front: cap(8, 0, 6) }
-    case 'ponytail':
-      return {
-        behind: `M${x(rx * 0.5)},${top + 4} C${x(rx + 26)},${top + 6} ${x(rx + 24)},${HEAD_Y + 40} ${x(rx + 14)},${SHOULDER_Y + 30}` +
-          ` C${x(rx + 8)},${HEAD_Y + 40} ${x(rx + 10)},${top + 22} ${x(rx * 0.2)},${top + 10} Z`,
-        front: cap(3, -ry * 0.05),
-      }
-    case 'bun':
-      return {
-        behind: `M${x(11)},${top - 8} a11,10 0 1,0 -22,0 a11,10 0 1,0 22,0`,
-        front: cap(3, -ry * 0.05),
-      }
-    case 'braid': {
-      let d = ''
-      for (let i = 0; i < 6; i++) {
-        const cy = HEAD_Y + ry - 2 + i * 11, cx = x(rx * 0.55 + i * 1.6)
-        d += `M${cx + 6},${cy} a6,6.5 0 1,0 -12,0 a6,6.5 0 1,0 12,0 `
-      }
-      return { braid: d, front: cap(4, ry * 0.3, 2) }
-    }
-    default:
-      return {}
-  }
-}

@@ -16,15 +16,17 @@ export function getLook(id) {
   return api(`/looks/${id}`)
 }
 
-export function createLook({ name, itemIds }) {
-  return api('/looks', { method: 'POST', body: JSON.stringify({ name, item_ids: itemIds }) })
+// shifts — [{ item_id, dx, dy }]: вещи, сдвинутые пальцем (API.md, Look)
+export function createLook({ name, itemIds, shifts = [] }) {
+  return api('/looks', { method: 'POST', body: JSON.stringify({ name, item_ids: itemIds, shifts }) })
 }
 
-// Передаём только то, что меняем: itemIds заменяет список целиком, name: null убирает название
-export function updateLook(id, { name, itemIds }) {
+// Передаём только то, что меняем: itemIds заменяет список целиком, name: null убирает название.
+// Сдвиги бэк принимает только вместе со списком вещей
+export function updateLook(id, { name, itemIds, shifts = [] }) {
   const body = {}
   if (name !== undefined) body.name = name
-  if (itemIds !== undefined) body.item_ids = itemIds
+  if (itemIds !== undefined) Object.assign(body, { item_ids: itemIds, shifts })
   return api(`/looks/${id}`, { method: 'PATCH', body: JSON.stringify(body) })
 }
 

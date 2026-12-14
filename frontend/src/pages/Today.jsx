@@ -99,7 +99,7 @@ export default function Today() {
       `Погода: ${me?.city ?? 'твой город'}${w ? `, ${formatTemp(w.temp_min)}, ветер ${Math.round(w.wind_speed)} м/с` : ''}`,
       `Стиль: ${chosen.length ? chosen.map((v) => label('style', v).toLowerCase()).join(', ') : 'любой'}`,
       'Сочетаем цвета и вещи',
-      'Пишем объяснение',
+      'Примеряем на фигуру',
     ]
     return <FirstOutfit steps={steps} done={ready && tick >= 3 ? steps.length : Math.min(tick, 2)} />
   }

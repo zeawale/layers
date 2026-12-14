@@ -3,11 +3,13 @@ import { Route, Routes } from 'react-router-dom'
 import AppLayout from './components/AppLayout.jsx'
 import AddItem from './pages/AddItem.jsx'
 import Constructor from './pages/Constructor.jsx'
+import CutoutEdit from './pages/CutoutEdit.jsx'
 import EditItem from './pages/EditItem.jsx'
 import ForgotPassword from './pages/ForgotPassword.jsx'
 import History from './pages/History.jsx'
 import HistoryDay from './pages/HistoryDay.jsx'
 import ItemDetails from './pages/ItemDetails.jsx'
+import Likes from './pages/Likes.jsx'
 import Login from './pages/Login.jsx'
 import Looks from './pages/Looks.jsx'
 import Onboarding from './pages/Onboarding.jsx'
@@ -40,6 +42,7 @@ export default function App() {
       <Route path="/wardrobe/new" element={<AddItem />} />
       <Route path="/wardrobe/:id" element={<ItemDetails />} />
       <Route path="/wardrobe/:id/edit" element={<EditItem />} />
+      <Route path="/wardrobe/:id/cutout" element={<CutoutEdit />} />
       <Route path="/constructor" element={<Constructor />} />
       <Route path="/looks" element={<Looks />} />
 
@@ -58,6 +61,7 @@ export default function App() {
         <Route path="/wardrobe" element={<Wardrobe />} />
         <Route path="/history" element={<History />} />
         <Route path="/history/:id" element={<HistoryDay />} />
+        <Route path="/likes" element={<Likes />} />
         <Route path="/profile" element={<Profile />} />
       </Route>
     </Routes>

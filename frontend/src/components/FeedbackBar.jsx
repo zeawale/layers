@@ -1,4 +1,4 @@
-import { Box, Button, Typography } from '@mui/material'
+import { Box, Button } from '@mui/material'
 import CheckIcon from '@mui/icons-material/Check'
 import FavoriteBorderIcon from '@mui/icons-material/FavoriteBorder'
 import FavoriteIcon from '@mui/icons-material/Favorite'
@@ -24,7 +24,7 @@ const keep = (style) => ({ ...style, '&:hover': style, '&.Mui-disabled': style }
 
 // «Нравится», «Не нравится» и «Отметить: надет сегодня» (макеты 2.0, 2.3).
 // feedback — из Outfit (null, пока ничего не отмечено). Повторное нажатие снимает оценку или отметку.
-// past — прошлый день из истории (4.1a): «надет в этот день» и без подсказки про варианты
+// past — прошлый день из истории (4.1a): «надет в этот день»
 export default function FeedbackBar({ feedback, busy, onRate, onWorn, past = false }) {
   const rating = feedback?.rating
   const worn = Boolean(feedback?.worn)
@@ -62,11 +62,6 @@ export default function FeedbackBar({ feedback, busy, onRate, onWorn, past = fal
       >
         {`${worn ? 'Надет' : 'Отметить: надет'} ${past ? 'в этот день' : 'сегодня'}`}
       </Button>
-      {!past && (
-        <Typography variant="caption" component="p" align="center" sx={{ color: 'text.secondary', mt: 1.5, px: 3 }}>
-          {worn ? 'Сними отметку, чтобы сменить вариант' : 'После отметки «надет» варианты на сегодня не меняются'}
-        </Typography>
-      )}
     </Box>
   )
 }

@@ -6,11 +6,22 @@ import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined'
 import FigureView from '../../components/figure/FigureView.jsx'
 import { toFigureItem } from '../../components/figure/figureItems.js'
 
-// Фигура конструктора с кнопками справа: «Слои», «Фигура» (причёска и тело), «Случайно»
-export default function ConstructorStage({ figure, layers, showBody, showHair, onLayers, onFigure, onShuffle }) {
+// Фигура конструктора с кнопками справа: «Слои», «Фигура» (причёска и тело), «Случайно».
+// Вещи двигаются пальцем: shifts — { [id]: { dx, dy } }, onShift(id, dx, dy) — отпустили вещь
+export default function ConstructorStage({ figure, layers, shifts, onShift, showBody, showHair, onLayers, onFigure, onShuffle }) {
   return (
-    <Box sx={{ position: 'relative', display: 'flex', justifyContent: 'center', py: 1 }}>
-      <FigureView figure={figure} items={layers.map(toFigureItem)} showBody={showBody} showHair={showHair} sx={{ height: '46dvh', minHeight: 300 }} />
+    <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', py: 1 }}>
+      <FigureView
+        figure={figure}
+        items={layers.map((item) => toFigureItem(item, shifts[item.id]))}
+        onShift={onShift}
+        showBody={showBody}
+        showHair={showHair}
+        sx={{ height: '46dvh', minHeight: 300 }}
+      />
+      {layers.length > 0 && (
+        <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5 }}>Вещи можно двигать пальцем</Typography>
+      )}
       <Box sx={{ position: 'absolute', right: 0, top: 8, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <ToolButton icon={<LayersOutlinedIcon />} label="Слои" onClick={onLayers} />
         <ToolButton icon={<FaceOutlinedIcon />} label="Фигура" onClick={onFigure} />

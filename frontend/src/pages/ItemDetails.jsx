@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Box, Button, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
+import AutoFixHighOutlined from '@mui/icons-material/AutoFixHighOutlined'
 import DeleteOutlineIcon from '@mui/icons-material/DeleteOutline'
 
 import { getToken } from '../api/client.js'
@@ -75,6 +76,18 @@ export default function ItemDetails() {
       <Box sx={{ position: 'relative' }}>
         <ItemPhoto src={itemPhotoUrl(item.photo)} whole sx={{ aspectRatio: '390 / 414', bgcolor: 'background.paper' }} />
         <BackButton onClick={() => toWardrobe()} sx={{ position: 'absolute', top: 20, left: 20 }} />
+        {/* Модель оставила кусок фона или потеряла вещь — подчистить вручную (HANDBOOK 8) */}
+        {item.photo && (
+          <Button
+            variant="outlined"
+            size="small"
+            startIcon={<AutoFixHighOutlined />}
+            onClick={() => navigate(`/wardrobe/${id}/cutout`)}
+            sx={{ position: 'absolute', right: 20, bottom: 30, bgcolor: 'background.paper', '&:hover': { bgcolor: 'background.paper' } }}
+          >
+            Подчистить фон
+          </Button>
+        )}
       </Box>
 
       {/* «Лист» со скруглёнными верхними углами заходит на фото, как в макете */}
