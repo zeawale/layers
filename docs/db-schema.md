@@ -250,6 +250,8 @@ erDiagram
 | look_id | int | FK → looks.id, on delete cascade, not null | |
 | item_id | int | FK → items.id, on delete cascade, not null | |
 | position | smallint | not null, ≥ 0 | слой: 0 — самый нижний |
+| dx | real | not null, default 0, от −0.5 до 0.5 | сдвиг вещи пальцем по ширине фигуры, доля |
+| dy | real | not null, default 0, от −0.5 до 0.5 | сдвиг по высоте фигуры, доля |
 
 Первичный ключ — пара (`look_id`, `item_id`): одна вещь в комплекте один раз. Отдельный индекс по `item_id` — для удаления вещи, как у `outfit_items`. Пересборка комплекта заменяет его строки целиком, поэтому уникальность `position` в базе не проверяем.
 
