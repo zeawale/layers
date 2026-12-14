@@ -1,4 +1,5 @@
-import { Box } from '@mui/material'
+import { Box, ButtonBase } from '@mui/material'
+import { Link as RouterLink } from 'react-router-dom'
 
 import { itemPhotoUrl } from '../api/photos.js'
 import CategoryPill from './CategoryPill.jsx'
@@ -22,12 +23,20 @@ const MANY = { columns: 'repeat(2, minmax(0, 1fr))', rows: '130px' }
 // Мелкие плитки под фигурой: вещи без вырезанного фото и недостающие
 const COMPACT = { columns: 'repeat(2, minmax(0, 1fr))', rows: '140px' }
 
+// Плитка открывает карточку вещи; «назад» в карточке вернёт к комплекту
 function Tile({ item, label, sx }) {
   return (
-    // Вещь целиком на белой плитке: длинное платье в низкой плитке уменьшается, а не обрезается
-    <ItemPhoto src={itemPhotoUrl(item.photo)} whole sx={{ aspectRatio: 'auto', height: '100%', borderRadius: '16px', bgcolor: 'background.paper', ...sx }}>
-      <CategoryPill>{label}</CategoryPill>
-    </ItemPhoto>
+    <ButtonBase
+      component={RouterLink}
+      to={`/wardrobe/${item.id}`}
+      aria-label={`${label}: ${item.name}`}
+      sx={{ display: 'block', minWidth: 0, height: '100%', borderRadius: '16px', ...sx }}
+    >
+      {/* Вещь целиком на белой плитке: длинное платье в низкой плитке уменьшается, а не обрезается */}
+      <ItemPhoto src={itemPhotoUrl(item.photo)} whole sx={{ aspectRatio: 'auto', height: '100%', borderRadius: '16px', bgcolor: 'background.paper' }}>
+        <CategoryPill>{label}</CategoryPill>
+      </ItemPhoto>
+    </ButtonBase>
   )
 }
 

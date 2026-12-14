@@ -1,6 +1,7 @@
-import { Box, ButtonBase, Chip, Typography } from '@mui/material'
+import { Box, ButtonBase, Typography } from '@mui/material'
 
 import { itemPhotoUrl } from '../../api/photos.js'
+import CategoryChips from '../../components/CategoryChips.jsx'
 import CheckCircle from '../../components/CheckCircle.jsx'
 import ItemPhoto from '../../components/ItemPhoto.jsx'
 
@@ -11,18 +12,7 @@ export default function CategoryPicker({ categories, category, onCategory, items
   const shown = items.filter((item) => item.category === category)
   return (
     <Box>
-      <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', pb: 1, mx: -3, px: 3, scrollbarWidth: 'none' }}>
-        {categories.map((c) => (
-          <Chip
-            key={c.value}
-            label={c.label}
-            onClick={() => onCategory(c.value)}
-            color={c.value === category ? 'primary' : 'default'}
-            variant={c.value === category ? 'filled' : 'outlined'}
-            sx={{ flexShrink: 0 }}
-          />
-        ))}
-      </Box>
+      <CategoryChips options={categories} value={category} onChange={onCategory} />
       <Box sx={{ display: 'flex', gap: 1, overflowX: 'auto', py: 1, mx: -3, px: 3, scrollbarWidth: 'none' }}>
         {shown.map((item) => {
           const on = onIds.includes(item.id)
