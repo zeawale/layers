@@ -54,3 +54,8 @@ export function formatDayLong(iso) {
 // Погода словами: четыре значения condition из API.md (Weather), справочника для них нет
 const CONDITION_TEXT = { clear: 'ясно', cloudy: 'облачно', rain: 'дождь', snow: 'снег' }
 export const conditionText = (c) => CONDITION_TEXT[c] ?? ''
+
+// «14 декабря» — дата из метки времени (created_at), в часовом поясе устройства
+export function formatDayMonth(timestamp) {
+  return new Date(timestamp).toLocaleDateString('ru-RU', { day: 'numeric', month: 'long' })
+}

@@ -5,7 +5,8 @@ import AutorenewOutlined from '@mui/icons-material/AutorenewOutlined'
 const spin = keyframes`to { transform: rotate(360deg); }`
 
 // «↻ 2 из 3» справа от «Комплект на сегодня» (макеты 2.0, 2.1): нажатие — новый вариант.
-// Число — variant выбранного и variants_max (API.md, OutfitDay). Лимит исчерпан — кнопка как на 2.8:
+// Число — номер выбранного среди вариантов движка и variants_max (API.md, OutfitDay); variant null —
+// выбран свой комплект из конструктора, подпись «Свой». Лимит исчерпан — кнопка как на 2.8:
 // без белой заливки, серый текст, неактивна. Пока собирается вариант или сохраняется переключение
 // (busy), стрелки крутятся. disabled — комплект отмечен «надет» или сохраняется оценка: кнопка неактивна
 export default function VariantButton({ variant, max, canMore, busy, disabled, onClick }) {
@@ -14,7 +15,7 @@ export default function VariantButton({ variant, max, canMore, busy, disabled, o
       variant="outlined"
       onClick={onClick}
       disabled={!canMore || busy || disabled}
-      aria-label={canMore && !disabled ? `Другой вариант. Сейчас ${variant} из ${max}` : `Вариант ${variant} из ${max}`}
+      aria-label={`${canMore && !disabled ? 'Другой вариант. Сейчас ' : ''}${variant ? `вариант ${variant} из ${max}` : 'свой комплект'}`}
       aria-busy={busy}
       startIcon={<AutorenewOutlined sx={busy ? { animation: `${spin} 1s linear infinite` } : undefined} />}
       sx={{
@@ -24,7 +25,7 @@ export default function VariantButton({ variant, max, canMore, busy, disabled, o
         '&.Mui-disabled': { bgcolor: 'transparent', color: 'text.secondary', borderColor: 'outline.main' },
       }}
     >
-      {variant} из {max}
+      {variant ? `${variant} из ${max}` : 'Свой'}
     </Button>
   )
 }

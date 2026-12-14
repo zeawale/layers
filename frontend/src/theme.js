@@ -36,6 +36,14 @@ const theme = createTheme({
       multicolor: 'linear-gradient(135deg, #c96f4a, #e3b93c 50%, #3f6fb5)',
       unknown: '#cccccc',
     },
+    // Фигура в конструкторе и комплекте дня (HANDBOOK 8, «Фигуру и причёски рисуем сами»): тёплый манекен
+    // в тон фону, контур чуть темнее
+    figure: { skin: '#e7dccd', line: '#cdbfa9' },
+    // Цвета волос — значения hair_color из API.md, «Фигура»
+    hair: {
+      black: '#1f1b19', dark_brown: '#3b2a20', brown: '#5a3b28', blonde: '#d9b77e',
+      red: '#b5532b', gray: '#a7a39c', pink: '#e3a1b3', blue: '#5b7fb8',
+    },
   },
   shape: { borderRadius: 16 },
   // Тень плавающей нижней панели из макетов
