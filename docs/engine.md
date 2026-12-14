@@ -71,7 +71,7 @@ class ItemInput:
 
 @dataclass(frozen=True)
 class Preferences:
-    style: str | None          # None — не выбран, подходят все стили
+    styles: frozenset[str]     # пусто — не выбран, подходят все; вещь подходит, если её стиль в наборе
     liked_colors: frozenset[str]
     disliked_colors: frozenset[str]
 
