@@ -5,7 +5,7 @@ from sqlalchemy.orm import Session
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Item, Look, LookItem, User
-from app.schemas.look import LookIn, LookOut, LooksOut, LookUpdate
+from app.schemas.look import LookIn, LookOut, LooksOut, LookUpdate, Shift
 
 router = APIRouter(prefix="/looks", tags=["looks"])
 
@@ -30,7 +30,7 @@ def create_look(body: LookIn, user: User = Depends(get_current_user), db: Sessio
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=f"Сохранено {LOOKS_MAX} комплектов — удали ненужные"
         )
-    look = Look(user_id=user.id, name=body.name, layers=layers(db, user, body.item_ids))
+    look = Look(user_id=user.id, name=body.name, layers=layers(db, user, body.item_ids, body.shifts))
     db.add(look)
     db.commit()
     db.refresh(look)
@@ -57,7 +57,7 @@ def update_look(
         look.layers = []
         # Старые строки удаляем до вставки новых: та же вещь в новом слое — тот же первичный ключ
         db.flush()
-        look.layers = layers(db, user, body.item_ids)
+        look.layers = layers(db, user, body.item_ids, body.shifts or [])
     # Вещи лежат не в строке looks — onupdate их правку не заметит, а по updated_at сортируется список
     look.updated_at = func.now()
     db.commit()
@@ -80,9 +80,18 @@ def own_items(db: Session, user: User, item_ids: list[int]) -> dict[int, Item]:
     return items
 
 
-def layers(db: Session, user: User, item_ids: list[int]) -> list[LookItem]:
+def layers(db: Session, user: User, item_ids: list[int], shifts: list[Shift]) -> list[LookItem]:
     items = own_items(db, user, item_ids)
-    return [LookItem(item=items[item_id], position=position) for position, item_id in enumerate(item_ids)]
+    moved = {shift.item_id: shift for shift in shifts}
+    return [
+        LookItem(
+            item=items[item_id],
+            position=position,
+            dx=moved[item_id].dx if item_id in moved else 0,
+            dy=moved[item_id].dy if item_id in moved else 0,
+        )
+        for position, item_id in enumerate(item_ids)
+    ]
 
 
 def get_own_look(db: Session, user: User, look_id: int) -> Look:

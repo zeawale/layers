@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, Text, func
+from sqlalchemy import REAL, CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, Text, func
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -15,11 +15,15 @@ class LookItem(Base):
     look_id: Mapped[int] = mapped_column(ForeignKey("looks.id", ondelete="CASCADE"), primary_key=True)
     item_id: Mapped[int] = mapped_column(ForeignKey("items.id", ondelete="CASCADE"), primary_key=True)
     position: Mapped[int] = mapped_column(SmallInteger)
+    # Сдвиг пальцем в конструкторе: доля ширины и высоты фигуры (API.md, Look, shifts)
+    dx: Mapped[float] = mapped_column(REAL, server_default="0")
+    dy: Mapped[float] = mapped_column(REAL, server_default="0")
 
     item: Mapped[Item] = relationship(lazy="selectin")
 
     __table_args__ = (
         CheckConstraint("position >= 0", name="look_items_position_check"),
+        CheckConstraint("dx BETWEEN -0.5 AND 0.5 AND dy BETWEEN -0.5 AND 0.5", name="look_items_shift_check"),
         # Для каскада при удалении вещи, как у outfit_items
         Index("look_items_item_id_idx", "item_id"),
     )
