@@ -1,21 +1,30 @@
 from fastapi import APIRouter, Depends, HTTPException, status
-from sqlalchemy import exists, select
+from sqlalchemy import exists, func, select
 from sqlalchemy.orm import Session
 
 from app.database import get_db
 from app.dependencies import get_current_user
-from app.models import Item, Photo, User
-from app.schemas.user import UserOut, UserUpdate
+from app.models import Item, Outfit, Photo, User
+from app.schemas.user import UserOut, UserStats, UserUpdate
 from app.services import geo
 
 router = APIRouter(prefix="/users", tags=["users"])
-
-CITY_BY_COORDINATES_FAILED = "Не удалось определить город, введи его вручную"
 
 
 @router.get("/me")
 def get_me(user: User = Depends(get_current_user)) -> UserOut:
     return UserOut.from_user(user)
+
+
+@router.get("/me/stats")
+def get_my_stats(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> UserStats:
+    # Дни с комплектом — выбранные варианты с даты регистрации, как в GET /outfit/history (API.md)
+    days = (Outfit.user_id == user.id, Outfit.selected.is_(True), Outfit.date >= user.created_at.date())
+    return UserStats(
+        items=db.scalar(select(func.count()).select_from(Item).where(Item.user_id == user.id)),
+        outfits=db.scalar(select(func.count()).select_from(Outfit).where(*days)),
+        liked=db.scalar(select(func.count()).select_from(Outfit).where(*days, Outfit.rating == "like")),
+    )
 
 
 @router.patch("/me")
@@ -72,11 +81,11 @@ def set_city_by_coordinates(user: User, name: str | None, lat: float, lon: float
             name = geo.city_by_coordinates(lat, lon)
         except geo.GeoServiceError:
             raise HTTPException(
-                status_code=status.HTTP_502_BAD_GATEWAY, detail=CITY_BY_COORDINATES_FAILED
+                status_code=status.HTTP_502_BAD_GATEWAY, detail=geo.CITY_BY_COORDINATES_FAILED
             )
         if name is None:
             raise HTTPException(
-                status_code=status.HTTP_400_BAD_REQUEST, detail=CITY_BY_COORDINATES_FAILED
+                status_code=status.HTTP_400_BAD_REQUEST, detail=geo.CITY_BY_COORDINATES_FAILED
             )
     user.city = name
     user.lat = round(lat, 2)

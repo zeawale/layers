@@ -10,6 +10,8 @@ docs/recognition-experiment.md его переносит человек.
 
 labels.csv — разметка человека, колонки file, category, color (или файл,
 категория, цвет), значения из справочника. Сами фото в репозиторий не кладём.
+--not-clothing — папка со снимками без одежды (клавиатура, стена, еда): по ним
+и по фото гардероба подбирается порог «на фото не одежда».
 Ответы модели сохраняются рядом с разметкой (recognition-results.csv): с
 --reuse повторный прогон берёт их, а не гоняет CLIP заново. Тот же набор — те же цифры.
 """
@@ -29,6 +31,7 @@ from app.services.attributes import ATTRIBUTES, values  # noqa: E402
 from app.services.photos import to_jpeg  # noqa: E402
 
 THRESHOLDS = [0.3, 0.4, 0.5, 0.6, 0.7]
+CLOTHING_THRESHOLDS = [0.3, 0.4, 0.5, 0.6, 0.7, 0.8]
 # Неверно предзаполненное поле хуже пустого: человек может его не заметить
 WRONG_COST = 2
 FIELDS = {"category": "Категория", "color": "Цвет"}
@@ -43,6 +46,7 @@ def main() -> int:
     parser.add_argument("--labels", type=Path, required=True)
     parser.add_argument("--out", type=Path, help="куда писать отчёт; по умолчанию рядом с разметкой")
     parser.add_argument("--reuse", action="store_true", help="взять ответы модели из прошлого прогона")
+    parser.add_argument("--not-clothing", type=Path, help="папка со снимками без одежды")
     args = parser.parse_args()
     # Русский текст в консоли Windows и в докере
     sys.stdout.reconfigure(encoding="utf-8")
@@ -55,8 +59,9 @@ def main() -> int:
         guesses = run_model(args.photos, labels)
         write_results(results_file, guesses)
     rows = [{**labels[name], **guesses[name], "file": name} for name in labels if name in guesses]
+    others = clothing_scores(args.not_clothing) if args.not_clothing else []
     out = args.out or args.labels.with_name("recognition-experiment.md")
-    out.write_text(report(rows), encoding="utf-8")
+    out.write_text(report(rows, others), encoding="utf-8")
     print(f"Фото: {len(rows)}. Ответы модели: {results_file}. Отчёт: {out}")
     return 0
 
@@ -91,10 +96,12 @@ def run_model(folder: Path, labels: dict[str, dict]) -> dict[str, dict]:
             continue
         # Как в POST /photos: HEIC → JPEG 1024 px, потом распознавание
         image = Image.open(BytesIO(to_jpeg(photo.read_bytes())))
-        category, color = recognize(image)
+        result = recognize(image)
+        category, color = result.category, result.color
         guesses[name] = {
             "category_guess": category.value, "category_confidence": category.confidence,
             "color_guess": color.value, "color_confidence": color.confidence,
+            "clothing": result.clothing,
         }
         print(f"{number}/{len(labels)} {name}: {category.value} {category.confidence}, "
               f"{color.value} {color.confidence}")
@@ -104,10 +111,10 @@ def run_model(folder: Path, labels: dict[str, dict]) -> dict[str, dict]:
 def write_results(path: Path, guesses: dict[str, dict]) -> None:
     with path.open("w", encoding="utf-8", newline="") as file:
         writer = csv.writer(file)
-        writer.writerow(["file", "category_guess", "category_confidence", "color_guess", "color_confidence"])
+        writer.writerow(["file", "category_guess", "category_confidence", "color_guess", "color_confidence", "clothing"])
         for name, guess in sorted(guesses.items()):
             writer.writerow([name, guess["category_guess"], guess["category_confidence"],
-                             guess["color_guess"], guess["color_confidence"]])
+                             guess["color_guess"], guess["color_confidence"], guess["clothing"]])
 
 
 def read_results(path: Path) -> dict[str, dict]:
@@ -118,12 +125,25 @@ def read_results(path: Path) -> dict[str, dict]:
                 "category_confidence": float(row["category_confidence"]),
                 "color_guess": row["color_guess"],
                 "color_confidence": float(row["color_confidence"]),
+                "clothing": float(row.get("clothing") or 1),
             }
             for row in csv.DictReader(file)
         }
 
 
-def report(rows: list[dict]) -> str:
+def clothing_scores(folder: Path) -> list[float]:
+    """Вероятность «одежда» на снимках без одежды — тем же путём, что POST /items/recognize."""
+    from app.services.recognition import recognize
+
+    scores = []
+    for photo in sorted(path for path in folder.iterdir() if path.suffix in PHOTO_SUFFIXES):
+        result = recognize(Image.open(BytesIO(to_jpeg(photo.read_bytes()))))
+        print(f"не одежда {photo.name}: {result.clothing}")
+        scores.append(result.clothing)
+    return scores
+
+
+def report(rows: list[dict], others: list[float]) -> str:
     total = len(rows)
     lines = [
         "# Эксперимент: точность распознавания категории и цвета",
@@ -188,6 +208,30 @@ def report(rows: list[dict]) -> str:
         f"`RECOGNITION_THRESHOLD` одна на оба поля, поэтому берём больший: **{recommended}**",
         "(лучше оставить поле пустым, чем предзаполнить неверно). Ставится отдельной задачей (#76).",
         "",
+    ]
+    if others:
+        lines += [
+            "## Не одежда на фото",
+            "",
+            f"Снимков без одежды: {len(others)} — стена и дверь без вещи, пейзажи, документ, пустой кадр.",
+            "Ниже порога фото считается «не одеждой»: категория и цвет не предзаполняются, фронт",
+            "просит переснять. Ошибиться на настоящей вещи хуже, чем пропустить снимок без одежды.",
+            "",
+            "| Порог | Фото гардероба приняты за не одежду | Снимки без одежды пойманы |",
+            "|---|---|---|",
+        ]
+        for threshold in CLOTHING_THRESHOLDS:
+            missed = sum(row["clothing"] < threshold for row in rows)
+            caught = sum(score < threshold for score in others)
+            lines.append(f"| {threshold} | {missed} из {total} | {caught} из {len(others)} |")
+        # Среди порогов, где ни одна вещь гардероба не принята за не одежду, — ловящий больше
+        # снимков без одежды; при равенстве меньший: у настоящих вещей больше запас
+        safe = [t for t in CLOTHING_THRESHOLDS if not any(row["clothing"] < t for row in rows)]
+        if safe:
+            best_clothing = max(safe, key=lambda t: (sum(score < t for score in others), -t))
+            lines += ["", f"Рекомендация: порог **{best_clothing}** — ни одна вещь не принята за не одежду."]
+        lines.append("")
+    lines += [
         "## Ограничения",
         "",
         "- Все фото из одного гардероба и сняты в одном месте: на вешалке на фоне двери.",

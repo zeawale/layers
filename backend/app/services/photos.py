@@ -92,19 +92,19 @@ def save_photo(db: Session, user: User, data: bytes) -> Photo:
 def delete_orphans(db: Session) -> int:
     """Удаляет фото старше суток, к которым не привязана ни вещь, ни профиль."""
     cutoff = datetime.now(timezone.utc) - ORPHAN_TTL
-    paths = db.scalars(
+    deleted = db.execute(
         delete(Photo)
         .where(
             Photo.created_at < cutoff,
             ~exists().where(Item.photo_id == Photo.id),
             ~exists().where(User.avatar_photo_id == Photo.id),
         )
-        .returning(Photo.path)
+        .returning(Photo.path, Photo.cutout_path)
         .execution_options(synchronize_session=False)
     ).all()
     db.commit()
-    delete_files(paths)
-    return len(paths)
+    delete_files([path for row in deleted for path in row if path])
+    return len(deleted)
 
 
 def delete_files(paths: list[str]) -> None:

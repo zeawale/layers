@@ -29,7 +29,7 @@ def item(
     warmth: int,
     seasons: tuple[str, ...] = (),
     water_resistance: bool = False,
-    style: str | None = None,
+    styles: tuple[str, ...] = (),
 ) -> ItemInput:
     return ItemInput(
         id=item_id,
@@ -37,7 +37,7 @@ def item(
         category=category,
         color=color,
         warmth=warmth,
-        style=style,
+        styles=frozenset(styles),
         seasons=frozenset(seasons),
         water_resistance=water_resistance,
     )

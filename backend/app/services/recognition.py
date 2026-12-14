@@ -42,6 +42,24 @@ CATEGORY_PROMPTS = {
     "accessory": ["a hat", "a beanie", "a scarf", "gloves", "a belt", "a bag", "a cap"],
 }
 PROMPT_TEMPLATES = ["a photo of {}", "a product photo of {}, a clothing item"]
+# «На фото не одежда» (API.md, clothing): лучшее из описаний одежды против лучшего
+# из описаний другого — того, что снимают по ошибке или в шутку, и того, что
+# остаётся от кадра, если вещи нет. Смотрим на исходное фото, а не на вырезанное:
+# любой предмет на белом фоне CLIP принимает за фото товара
+CLOTHING_PROMPTS = [
+    "a photo of a piece of clothing", "a photo of a garment on a hanger", "a photo of clothes",
+    "a product photo of an item of clothing", "a photo of shoes", "a photo of a bag or a hat",
+]
+NOT_CLOTHING_PROMPTS = [
+    "a photo of a keyboard", "a photo of a laptop", "a photo of a phone", "a photo of a cup",
+    "a photo of food", "a photo of a cat", "a photo of a dog", "a photo of a room",
+    "a photo of a door", "a photo of a wall", "a photo of furniture", "a photo of a plant",
+    "a photo of a car", "a photo of a building", "a photo of a landscape", "a photo of a book",
+    "a photo of a person's face", "a screenshot", "a photo of a document", "a blank image",
+]
+# Ниже этой вероятности «одежда» считаем, что на фото не она. Подобран на 73 фото
+# гардероба и снимках без одежды: см. docs/recognition-experiment.md
+CLOTHING_THRESHOLD = 0.7
 
 # Опорные оттенки цветов справочника. У цвета их несколько: серый бывает
 # светлым и тёмным, а алгоритму нужно попасть хоть в один
@@ -83,16 +101,40 @@ class Guess:
     confidence: float
 
 
-def recognize(image: Image.Image) -> tuple[Guess, Guess]:
+@dataclass
+class Recognition:
+    clothing: float  # вероятность, что на фото одежда, обувь или аксессуар
+    category: Guess
+    color: Guess
+    cutout: Image.Image  # фото без фона: из него же сохраняем вещь без фона (cutout_url)
+
+
+def recognize(image: Image.Image) -> Recognition:
     """Категория и цвет вещи на фото. Порог уверенности применяет вызывающий."""
-    cutout = remove_background(image.convert("RGB"))
-    return detect_category(cutout), detect_color(cutout)
+    image = image.convert("RGB")
+    cutout = remove_background(image)
+    return Recognition(detect_clothing(image), detect_category(cutout), detect_color(cutout), cutout)
 
 
 def remove_background(image: Image.Image) -> Image.Image:
     from rembg import remove
 
-    return remove(image, session=_models().rembg)
+    return remove(image, session=_rembg_session())
+
+
+def detect_clothing(image: Image.Image) -> float:
+    """Вероятность, что на фото одежда, обувь или аксессуар."""
+    import torch
+
+    models = _models()
+    with torch.no_grad():
+        features = models.clip.encode_image(models.preprocess(image).unsqueeze(0))
+        features /= features.norm(dim=-1, keepdim=True)
+        best = torch.stack([
+            (100 * features @ models.clothing_features.T).max(),
+            (100 * features @ models.other_features.T).max(),
+        ])
+    return round(float(best.softmax(dim=0)[0]), 2)
 
 
 def detect_category(cutout: Image.Image) -> Guess:
@@ -159,8 +201,9 @@ class _Models:
     clip: object
     preprocess: object
     text_features: object
+    clothing_features: object
+    other_features: object
     prompt_categories: list[str]
-    rembg: object
 
 
 _models_cache: _Models | None = None
@@ -173,8 +216,6 @@ def _models() -> _Models:
         if _models_cache is None:
             import open_clip
             import torch
-            from rembg import new_session
-
             model, _, preprocess = open_clip.create_model_and_transforms(CLIP_MODEL, pretrained=str(CLIP_WEIGHTS))
             model.eval()
             tokenizer = open_clip.get_tokenizer(CLIP_MODEL)
@@ -187,5 +228,24 @@ def _models() -> _Models:
             with torch.no_grad():
                 text_features = model.encode_text(tokenizer(prompts))
                 text_features /= text_features.norm(dim=-1, keepdim=True)
-            _models_cache = _Models(model, preprocess, text_features, categories, new_session(REMBG_MODEL))
+                clothing_features = model.encode_text(tokenizer(CLOTHING_PROMPTS))
+                clothing_features /= clothing_features.norm(dim=-1, keepdim=True)
+                other_features = model.encode_text(tokenizer(NOT_CLOTHING_PROMPTS))
+                other_features /= other_features.norm(dim=-1, keepdim=True)
+            _models_cache = _Models(model, preprocess, text_features, clothing_features, other_features, categories)
     return _models_cache
+
+
+_rembg_cache = None
+_rembg_lock = threading.Lock()
+
+
+def _rembg_session():
+    # Отдельно от CLIP: вырезанию вещи (services/cutout.py) CLIP не нужен
+    global _rembg_cache
+    with _rembg_lock:
+        if _rembg_cache is None:
+            from rembg import new_session
+
+            _rembg_cache = new_session(REMBG_MODEL)
+    return _rembg_cache

@@ -65,8 +65,8 @@ def test_liked_color_wins_a_tie():
 
 def test_style_filters_items():
     wardrobe = [
-        item(1, "Худи", "top", "gray", 2, style="sport"),
-        item(2, "Рубашка", "top", "white", 2, style="business"),
+        item(1, "Худи", "top", "gray", 2, styles=("sport",)),
+        item(2, "Рубашка", "top", "white", 2, styles=("business",)),
         item(3, "Брюки", "bottom", "black", 2),
     ]
     assert outfit_ids(request(AUTUMN_DAY, CLEAR, wardrobe, preferences(styles=["business"]))) == {2, 3}
@@ -75,9 +75,9 @@ def test_style_filters_items():
 
 def test_several_styles_keep_items_of_each():
     wardrobe = [
-        item(1, "Худи", "top", "gray", 2, style="sport"),
-        item(2, "Рубашка", "top", "white", 2, style="business"),
-        item(3, "Брюки", "bottom", "black", 2, style="casual"),
+        item(1, "Худи", "top", "gray", 2, styles=("sport",)),
+        item(2, "Рубашка", "top", "white", 2, styles=("business",)),
+        item(3, "Брюки", "bottom", "black", 2, styles=("casual",)),
     ]
     result = build_outfit(request(AUTUMN_DAY, CLEAR, wardrobe, preferences(styles=["sport", "casual"])))
     assert set(result.item_ids) == {1, 3}
@@ -85,6 +85,17 @@ def test_several_styles_keep_items_of_each():
     # Рубашка не в выбранных стилях: в комплект попадает, только когда другого верха нет
     alone = build_outfit(request(AUTUMN_DAY, CLEAR, wardrobe[1:], preferences(styles=["sport", "casual"])))
     assert 2 in alone.item_ids and "не в твоём стиле" in alone.explanation
+
+
+def test_item_with_several_styles_fits_any_of_them():
+    wardrobe = [
+        item(1, "Пиджак", "top", "black", 2, styles=("casual", "business")),
+        item(2, "Худи", "top", "gray", 2, styles=("sport",)),
+        item(3, "Брюки", "bottom", "black", 2),
+    ]
+    assert outfit_ids(request(AUTUMN_DAY, CLEAR, wardrobe, preferences(styles=["business"]))) == {1, 3}
+    assert outfit_ids(request(AUTUMN_DAY, CLEAR, wardrobe, preferences(styles=["casual"]))) == {1, 3}
+    assert outfit_ids(request(AUTUMN_DAY, CLEAR, wardrobe, preferences(styles=["sport"]))) == {2, 3}
 
 
 def test_worn_yesterday_is_skipped_while_there_is_a_replacement():

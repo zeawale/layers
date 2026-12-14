@@ -1,6 +1,6 @@
 from datetime import datetime
 
-from sqlalchemy import Boolean, CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, Text, func
+from sqlalchemy import ARRAY, Boolean, CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, Text, func, text
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -17,7 +17,7 @@ class Item(Base):
     category: Mapped[str] = mapped_column(Text)
     color: Mapped[str] = mapped_column(Text)
     warmth: Mapped[int] = mapped_column(SmallInteger)
-    style: Mapped[str | None] = mapped_column(Text)
+    styles: Mapped[list[str]] = mapped_column(ARRAY(Text), default=list, server_default=text("'{}'"))
     water_resistance: Mapped[bool] = mapped_column(
         Boolean, server_default="false"
     )

@@ -1,6 +1,6 @@
 from typing import Annotated
 
-from fastapi import APIRouter, Depends, HTTPException, Query, status
+from fastapi import APIRouter, BackgroundTasks, Depends, HTTPException, Query, status
 from sqlalchemy import delete, exists, func, select
 from sqlalchemy.exc import IntegrityError
 from sqlalchemy.orm import Session
@@ -9,6 +9,7 @@ from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Item, ItemSeason, Photo, User
 from app.schemas.item import BulkDeleteIn, ItemCreate, ItemFilters, ItemList, ItemOut, ItemUpdate
+from app.services.cutout import save_cutout_quietly
 from app.services.photos import delete_files
 
 router = APIRouter(prefix="/items", tags=["items"])
@@ -45,6 +46,7 @@ def list_items(
 @router.post("", status_code=status.HTTP_201_CREATED)
 def create_item(
     body: ItemCreate,
+    background: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ItemOut:
@@ -54,7 +56,7 @@ def create_item(
         category=body.category,
         color=body.color,
         warmth=body.warmth,
-        style=body.style,
+        styles=body.styles,
         water_resistance=body.water_resistance,
         seasons=[ItemSeason(season=season) for season in body.season],
     )
@@ -63,6 +65,7 @@ def create_item(
     db.add(item)
     commit_item(db)
     db.refresh(item)
+    cut_out_later(background, item)
     return ItemOut.from_item(item)
 
 
@@ -93,13 +96,14 @@ def get_item(
 def update_item(
     item_id: int,
     body: ItemUpdate,
+    background: BackgroundTasks,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> ItemOut:
     item = get_own_item(db, user, item_id)
     sent = body.model_fields_set
 
-    for field in ("name", "category", "color", "warmth", "style", "water_resistance"):
+    for field in ("name", "category", "color", "warmth", "styles", "water_resistance"):
         if field in sent:
             setattr(item, field, getattr(body, field))
 
@@ -116,6 +120,7 @@ def update_item(
     item.updated_at = func.now()
     commit_item(db)
     db.refresh(item)
+    cut_out_later(background, item)
     return ItemOut.from_item(item)
 
 
@@ -126,6 +131,12 @@ def delete_item(
     db: Session = Depends(get_db),
 ) -> None:
     delete_items(db, [get_own_item(db, user, item_id)])
+
+
+def cut_out_later(background: BackgroundTasks, item: Item) -> None:
+    # Вещь сохранена сразу, вырезанная появится в cutout_url через секунды (API.md, Photo)
+    if item.photo is not None and item.photo.cutout_path is None:
+        background.add_task(save_cutout_quietly, item.photo.id)
 
 
 def get_own_item(db: Session, user: User, item_id: int) -> Item:
@@ -162,7 +173,7 @@ def commit_item(db: Session) -> None:
 def delete_items(db: Session, items: list[Item]) -> None:
     """Удаляет вещи вместе с их фото. Из комплектов вещи уходят каскадом в базе."""
     photos = [item.photo for item in items if item.photo is not None]
-    paths = [photo.path for photo in photos]
+    paths = [path for photo in photos for path in photo.files]
     db.execute(delete(Item).where(Item.id.in_([item.id for item in items])))
     if photos:
         db.execute(delete(Photo).where(Photo.id.in_([photo.id for photo in photos])))
