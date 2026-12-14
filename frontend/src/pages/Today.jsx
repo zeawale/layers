@@ -8,6 +8,7 @@ import { getMe } from '../api/users.js'
 import { LoadError } from '../components/LoadState.jsx'
 import NoConnection from '../components/NoConnection.jsx'
 import SourcesNote from '../components/SourcesNote.jsx'
+import { sortStyleValues } from '../components/StyleStep.jsx'
 import Toast from '../components/Toast.jsx'
 import { formatTemp } from '../format.js'
 import useAttributes from '../hooks/useAttributes.js'
@@ -92,10 +93,10 @@ export default function Today() {
 
   if (showFirst) {
     const w = outfit?.weather
-    const style = me?.preferences?.style
+    const chosen = attrs ? sortStyleValues(me?.preferences?.styles ?? []) : []
     const steps = [
       `Погода: ${me?.city ?? 'твой город'}${w ? `, ${formatTemp(w.temp_min)}, ветер ${Math.round(w.wind_speed)} м/с` : ''}`,
-      `Стиль: ${style && attrs ? label('style', style).toLowerCase() : 'любой'}`,
+      `Стиль: ${chosen.length ? chosen.map((v) => label('style', v).toLowerCase()).join(', ') : 'любой'}`,
       'Сочетаем цвета и вещи',
       'Пишем объяснение',
     ]
