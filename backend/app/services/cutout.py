@@ -6,6 +6,7 @@
 """
 
 import logging
+import secrets
 from collections.abc import Callable
 from pathlib import PurePosixPath
 
@@ -80,7 +81,11 @@ def save_cutout(
         photo = db.get(Photo, photo_id)
         if photo is None or (photo.cutout_path is not None and not redo):
             return photo is not None
-        path = str(PurePosixPath(photo.path).with_suffix(".png"))
+        # У каждой попытки свой файл: распознавание и сохранение вещи вырезают одно фото
+        # параллельно, и проигравшая попытка удаляет только своё
+        original = PurePosixPath(photo.path)
+        path = str(original.with_name(f"{original.stem}-{secrets.token_urlsafe(6)}.png"))
+        previous = photo.cutout_path
         source = MEDIA_DIR / photo.path
 
     if cutout is None:
@@ -102,6 +107,9 @@ def save_cutout(
         db.commit()
     if not saved:
         file.unlink(missing_ok=True)
+    elif previous:
+        # Вырезали заново — прежний файл больше не нужен
+        (MEDIA_DIR / previous).unlink(missing_ok=True)
     return bool(saved)
 
 
