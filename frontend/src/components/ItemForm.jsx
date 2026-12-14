@@ -18,6 +18,13 @@ export default function ItemForm({ attrs, value, onChange, auto = {}, errors = {
     set('season')(value.season.includes(s) ? value.season.filter((x) => x !== s) : [...value.season, s])
   }
 
+  // Стилей у вещи может быть несколько (пиджак — и в офис, и на каждый день). Храним в порядке справочника,
+  // как отдаёт бэк, — иначе форма редактирования считала бы порядок изменением
+  function toggleStyle(s) {
+    const next = value.styles.includes(s) ? value.styles.filter((x) => x !== s) : [...value.styles, s]
+    set('styles')(attrs.style.map((o) => o.value).filter((v) => next.includes(v)))
+  }
+
   const ready = value.name.trim() && value.category && value.color && value.warmth
   const colorLabel = (v) => attrs.color.find((o) => o.value === v)?.label ?? v
 
@@ -79,12 +86,12 @@ export default function ItemForm({ attrs, value, onChange, auto = {}, errors = {
 
       <ToggleRow label="Сезон" options={attrs.season} isActive={(s) => value.season.includes(s)} onToggle={toggleSeason} />
 
-      {/* Повторное нажатие снимает выбор: без стиля вещь подходит под любой */}
+      {/* Можно несколько; повторное нажатие снимает выбор. Без стиля вещь подходит под любой */}
       <ToggleRow
         label="Стиль"
         options={attrs.style}
-        isActive={(s) => value.style === s}
-        onToggle={(s) => set('style')(value.style === s ? null : s)}
+        isActive={(s) => value.styles.includes(s)}
+        onToggle={toggleStyle}
       />
 
       <ToggleRow
@@ -107,7 +114,7 @@ export const EMPTY_ITEM = {
   category: null,
   color: null,
   warmth: null,
-  style: null,
+  styles: [],
   season: [],
   water_resistance: false,
 }

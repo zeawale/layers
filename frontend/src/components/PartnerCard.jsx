@@ -52,7 +52,7 @@ export default function PartnerCard({ label, suggestions, sx }) {
             В магазин
           </Link>
           {/* Пометка рекламы — на каждой карточке товара (API.md) */}
-          <Typography variant="caption" sx={{ color: 'text.disabled' }}>Реклама</Typography>
+          <Typography variant="caption" sx={{ color: 'text.secondary' }}>Реклама</Typography>
         </Box>
       </Box>
     </Box>

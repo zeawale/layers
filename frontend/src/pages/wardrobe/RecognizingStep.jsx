@@ -34,7 +34,7 @@ export default function RecognizingStep({ preview, stage }) {
 
       <StepList steps={steps} done={stage === 'upload' ? 0 : 1} sx={{ mb: 2.25 }} />
 
-      <Box sx={{ display: 'flex', gap: 1, color: 'text.disabled' }}>
+      <Box sx={{ display: 'flex', gap: 1, color: 'text.secondary' }}>
         <InfoOutlined sx={{ width: 16, height: 16, mt: '2px', flexShrink: 0 }} />
         <Typography variant="body2">Распознавание иногда ошибается — на следующем шаге всё можно поправить.</Typography>
       </Box>

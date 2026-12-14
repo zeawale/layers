@@ -6,7 +6,7 @@ import { formatDay, greeting } from '../../format.js'
 export default function TodayHeader({ name }) {
   return (
     <>
-      <Typography variant="overline" component="p" sx={{ color: 'text.disabled' }}>{formatDay()}</Typography>
+      <Typography variant="overline" component="p" sx={{ color: 'text.secondary' }}>{formatDay()}</Typography>
       <Typography variant="h2" component="h1" sx={{ mb: 2.75 }}>{greeting(name)}</Typography>
     </>
   )

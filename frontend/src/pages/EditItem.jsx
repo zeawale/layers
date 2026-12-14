@@ -2,10 +2,11 @@ import { useEffect, useRef, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Box } from '@mui/material'
 
-import { getToken, mediaUrl } from '../api/client.js'
+import { getToken } from '../api/client.js'
 import { getItem, updateItem } from '../api/items.js'
-import { PHOTO_ACCEPT, uploadPhoto } from '../api/photos.js'
+import { PHOTO_ACCEPT, itemPhotoUrl, uploadPhoto } from '../api/photos.js'
 import ItemForm, { EMPTY_ITEM, itemFieldErrors } from '../components/ItemForm.jsx'
+import LeaveFormDialog from '../components/LeaveFormDialog.jsx'
 import { LoadError, Loading } from '../components/LoadState.jsx'
 import ScreenHeader from '../components/ScreenHeader.jsx'
 import useAttributes from '../hooks/useAttributes.js'
@@ -30,6 +31,7 @@ export default function EditItem() {
   const [fieldErrors, setFieldErrors] = useState({})
   const [uploading, setUploading] = useState(false)
   const [saving, setSaving] = useState(false)
+  const [leaving, setLeaving] = useState(false)
 
   useEffect(() => {
     setLoadError(null)
@@ -62,16 +64,22 @@ export default function EditItem() {
     }
   }
 
-  async function save() {
-    setError('')
-    setFieldErrors({})
-    // PATCH принимает только изменённые поля
+  // PATCH принимает только изменённые поля; по ним же крестик решает, спрашивать ли «Выйти без сохранения?»
+  function collectChanges() {
     const changes = {}
+    if (!form) return changes
     for (const f of FIELDS) {
       const value = f === 'name' ? form.name.trim() : form[f]
       if (JSON.stringify(value) !== JSON.stringify(item[f])) changes[f] = value
     }
     if ((photo?.id ?? null) !== (item.photo?.id ?? null)) changes.photo_id = photo?.id ?? null
+    return changes
+  }
+
+  async function save() {
+    setError('')
+    setFieldErrors({})
+    const changes = collectChanges()
     // Ничего не поменяли — просто возвращаемся к вещи, без запроса
     if (!Object.keys(changes).length) return toItem()
     setSaving(true)
@@ -90,7 +98,12 @@ export default function EditItem() {
 
   return (
     <Box sx={{ maxWidth: 390, mx: 'auto', minHeight: '100vh', px: 3, pt: 2.5, pb: 4 }}>
-      <ScreenHeader title="Редактировать вещь" close onBack={() => toItem()} backDisabled={saving} />
+      <ScreenHeader
+        title="Редактировать вещь"
+        close
+        onBack={() => (Object.keys(collectChanges()).length ? setLeaving(true) : toItem())}
+        backDisabled={saving}
+      />
 
       {missing && <ItemMissing onBack={() => navigate('/wardrobe', { replace: true })} />}
 
@@ -103,7 +116,7 @@ export default function EditItem() {
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
           <PhotoEditCard
-            src={mediaUrl(photo?.url)}
+            src={itemPhotoUrl(photo)}
             hasPhoto={Boolean(photo)}
             uploading={uploading}
             disabled={uploading || saving}
@@ -125,6 +138,8 @@ export default function EditItem() {
           />
         </>
       )}
+
+      <LeaveFormDialog open={leaving} onLeave={() => toItem()} onStay={() => setLeaving(false)} />
     </Box>
   )
 }

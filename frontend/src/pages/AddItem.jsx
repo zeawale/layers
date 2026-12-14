@@ -6,6 +6,7 @@ import { getToken, mediaUrl } from '../api/client.js'
 import { createItem, recognizeItem } from '../api/items.js'
 import { uploadPhoto } from '../api/photos.js'
 import ItemForm, { EMPTY_ITEM, itemFieldErrors } from '../components/ItemForm.jsx'
+import LeaveFormDialog from '../components/LeaveFormDialog.jsx'
 import { LoadError, Loading } from '../components/LoadState.jsx'
 import ScreenHeader from '../components/ScreenHeader.jsx'
 import useAttributes from '../hooks/useAttributes.js'
@@ -24,6 +25,9 @@ export default function AddItem() {
   const [photoError, setPhotoError] = useState('')
   const [item, setItem] = useState(EMPTY_ITEM)
   const [auto, setAuto] = useState({}) // какие поля предзаполнило распознавание
+  const [notClothing, setNotClothing] = useState(false) // распознавание сказало «на фото не одежда»
+  const [recognized, setRecognized] = useState(EMPTY_ITEM) // форма сразу после распознавания — с ней сравниваем
+  const [leaving, setLeaving] = useState(false)
   const [error, setError] = useState('')
   const [fieldErrors, setFieldErrors] = useState({})
   const [saving, setSaving] = useState(false)
@@ -63,12 +67,18 @@ export default function AddItem() {
     setStage('recognize')
     try {
       const r = await recognizeItem(uploaded.id)
-      setItem({ ...EMPTY_ITEM, category: r.category.value, color: r.color.value })
+      // Не одежда — бэк не предзаполняет поля; просим переснять, но сохранить можно (HANDBOOK 8)
+      const filled = { ...EMPTY_ITEM, category: r.category.value, color: r.color.value }
+      setItem(filled)
+      setRecognized(filled)
       setAuto({ category: Boolean(r.category.value), color: Boolean(r.color.value) })
+      setNotClothing(r.clothing === false)
     } catch {
       // Не распознали — не беда: фото есть, поля заполнит человек
       setItem(EMPTY_ITEM)
+      setRecognized(EMPTY_ITEM)
       setAuto({})
+      setNotClothing(false)
     }
     setStage('form')
   }
@@ -77,7 +87,9 @@ export default function AddItem() {
     setPhoto(null)
     setPreview(null)
     setItem(EMPTY_ITEM)
+    setRecognized(EMPTY_ITEM)
     setAuto({})
+    setNotClothing(false)
     setStage('form')
   }
 
@@ -86,8 +98,14 @@ export default function AddItem() {
     setPreview(null)
     setPhotoError('')
     setAuto({})
+    setNotClothing(false)
     setStage('photo')
   }
+
+  const toWardrobe = () => navigate('/wardrobe', { replace: true })
+  // Что-то поменяли руками после распознавания — крестик сначала спросит. Фото само по себе не изменение:
+  // «Переснять фото» и так рядом, а вещь из одного фото без полей не сохранится
+  const changed = stage === 'form' && JSON.stringify(item) !== JSON.stringify(recognized)
 
   async function save() {
     setError('')
@@ -110,7 +128,8 @@ export default function AddItem() {
         title="Новая вещь"
         // Крестик на всех шагах (3.4–3.6) — выйти из добавления; вернуться к фото — «Переснять фото»
         close
-        onBack={() => navigate('/wardrobe', { replace: true })}
+        onBack={() => (changed ? setLeaving(true) : toWardrobe())}
+        backDisabled={saving}
         right={stage === 'form' ? '2 / 2' : '1 / 2'}
       />
 
@@ -122,7 +141,7 @@ export default function AddItem() {
         <>
           {error && <Alert severity="error" sx={{ mb: 2 }}>{error}</Alert>}
 
-          {preview && <AutoCard src={preview} auto={auto.category || auto.color} onRetake={retake} />}
+          {preview && <AutoCard src={preview} auto={auto.category || auto.color} notClothing={notClothing} onRetake={retake} />}
 
           {attrs && (
             <ItemForm
@@ -140,6 +159,8 @@ export default function AddItem() {
           {attrsError && <LoadError message={attrsError} onRetry={retryAttrs} />}
         </>
       )}
+
+      <LeaveFormDialog open={leaving} onLeave={toWardrobe} onStay={() => setLeaving(false)} />
     </Box>
   )
 }

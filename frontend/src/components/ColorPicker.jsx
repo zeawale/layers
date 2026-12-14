@@ -81,7 +81,7 @@ export default function ColorPicker({ title, colors, selected, taken = [], tone 
       {labels.length > 0 && (
         <Typography variant="body2" sx={{ color: 'text.secondary', mt: 2 }}>{labels.join(' · ')}</Typography>
       )}
-      {hint && <Typography variant="caption" component="p" sx={{ color: 'text.disabled', mt: 1.5 }}>{hint}</Typography>}
+      {hint && <Typography variant="caption" component="p" sx={{ color: 'text.secondary', mt: 1.5 }}>{hint}</Typography>}
     </Panel>
   )
 }

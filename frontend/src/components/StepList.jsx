@@ -14,7 +14,7 @@ export default function StepList({ steps, done, sx }) {
         return (
           <Box key={i} sx={{ display: 'flex', alignItems: 'center', gap: 1.5, height: 40 }}>
             <CheckCircle checked={state === 'done'} ring={state === 'active' ? 'text.primary' : 'divider'} />
-            <Typography sx={{ color: state === 'todo' ? 'text.disabled' : 'text.primary' }}>{text}</Typography>
+            <Typography sx={{ color: state === 'todo' ? 'text.secondary' : 'text.primary' }}>{text}</Typography>
           </Box>
         )
       })}

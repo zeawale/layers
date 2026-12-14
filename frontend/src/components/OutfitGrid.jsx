@@ -1,6 +1,6 @@
 import { Box } from '@mui/material'
 
-import { mediaUrl } from '../api/client.js'
+import { itemPhotoUrl } from '../api/photos.js'
 import CategoryPill from './CategoryPill.jsx'
 import ItemPhoto from './ItemPhoto.jsx'
 import MissingSlot from './MissingSlot.jsx'
@@ -22,7 +22,8 @@ const MANY = { columns: 'repeat(2, minmax(0, 1fr))', rows: '130px' }
 
 function Tile({ item, label, sx }) {
   return (
-    <ItemPhoto src={mediaUrl(item.photo?.url)} sx={{ aspectRatio: 'auto', height: '100%', borderRadius: '16px', bgcolor: 'background.default', ...sx }}>
+    // Вещь целиком на белой плитке: длинное платье в низкой плитке уменьшается, а не обрезается
+    <ItemPhoto src={itemPhotoUrl(item.photo)} whole sx={{ aspectRatio: 'auto', height: '100%', borderRadius: '16px', bgcolor: 'background.paper', ...sx }}>
       <CategoryPill>{label}</CategoryPill>
     </ItemPhoto>
   )

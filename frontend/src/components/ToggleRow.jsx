@@ -2,7 +2,7 @@ import { useId } from 'react'
 import { Box, Chip, Typography } from '@mui/material'
 import CheckIcon from '@mui/icons-material/Check'
 
-// Ряд «таблеток»: один выбор (стиль, защита от осадков) или несколько (сезон).
+// Ряд «таблеток»: один выбор (защита от осадков) или несколько (сезон, стиль).
 // Выбранная — тёмная с галочкой, остальные — белые с тонкой рамкой (3.6).
 // Подпись группы связана с ней через aria-labelledby — читалка назовёт группу
 export default function ToggleRow({ label, options, isActive, onToggle }) {

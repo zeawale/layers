@@ -33,7 +33,7 @@ export default function ColorsStep({ colors, liked, disliked, onChange }) {
 
       {likedColors.length > 0 && (
         <Box sx={{ mb: 4 }}>
-          <Typography variant="overline" component="p" sx={{ color: 'text.disabled', mb: 1 }}>Твоя палитра</Typography>
+          <Typography variant="overline" component="p" sx={{ color: 'text.secondary', mb: 1 }}>Твоя палитра</Typography>
           <Box sx={{ display: 'flex', borderRadius: '16px', overflow: 'hidden', height: 56 }}>
             {likedColors.map((c) => (
               <Box key={c.value} sx={(t) => ({ flex: 1, background: t.palette.swatch[c.value] ?? t.palette.swatch.unknown })} />
