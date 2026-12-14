@@ -1,4 +1,5 @@
 from datetime import date, datetime, timedelta, timezone
+from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
@@ -17,7 +18,6 @@ from app.services import partners, weather
 
 router = APIRouter(prefix="/outfit", tags=["outfit"])
 
-WORN = "Комплект на сегодня уже отмечен как надетый. Сними отметку, чтобы выбрать другой"
 CUSTOM_EXPLANATION = "Комплект собран в конструкторе."
 HISTORY_DAYS = 30
 RATINGS_DAYS = 30
@@ -64,8 +64,6 @@ def regenerate(user: User = Depends(get_current_user), db: Session = Depends(get
     record = today_weather(db, user)
     lock_user(db, user)
     variants = day_variants(db, user, record.date)
-    if any(variant.worn for variant in variants):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=WORN)
     # Свои варианты из конструктора лимит не тратят (API.md, OutfitDay)
     if sum(not variant.custom for variant in variants) >= settings.outfit_variants_max:
         raise HTTPException(
@@ -82,9 +80,9 @@ def regenerate(user: User = Depends(get_current_user), db: Session = Depends(get
             detail="Другого варианта под эту погоду в гардеробе нет",
         )
 
-    unselect(db, variants)
+    worn = unselect(db, variants)
     number = max((variant.variant for variant in variants), default=0) + 1
-    add_variant(db, user, record, result, wardrobe, number)
+    add_variant(db, user, record, result, wardrobe, number, worn)
     db.commit()
     return day_out(db, user, day_variants(db, user, record.date))
 
@@ -100,14 +98,14 @@ def wear_custom(
     record = today_weather(db, user)
     lock_user(db, user)
     variants = day_variants(db, user, record.date)
-    if any(variant.worn for variant in variants):
-        raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=WORN)
 
     # Тот же набор уже есть среди вариантов — выбираем его, а не плодим копию
     same = next((v for v in variants if {item.id for item in v.items} == set(body.item_ids)), None)
-    unselect(db, variants)
+    worn = unselect(db, variants)
     if same is not None:
         same.selected = True
+        if worn:
+            mark_worn(same)
     else:
         db.add(
             Outfit(
@@ -120,6 +118,8 @@ def wear_custom(
                 explanation=CUSTOM_EXPLANATION,
                 missing=[],
                 items=list(items.values()),
+                worn=worn,
+                feedback_at=func.now() if worn else None,
             )
         )
     db.commit()
@@ -144,10 +144,10 @@ def select_variant(
     lock_user(db, user)
     variants = day_variants(db, user, outfit.date)
     if not outfit.selected:
-        if any(variant.worn for variant in variants):
-            raise HTTPException(status_code=status.HTTP_409_CONFLICT, detail=WORN)
-        unselect(db, variants)
+        worn = unselect(db, variants)
         outfit.selected = True
+        if worn:
+            mark_worn(outfit)
         db.commit()
         variants = day_variants(db, user, outfit.date)
     return day_out(db, user, variants)
@@ -185,6 +185,7 @@ def give_feedback(
 def history(
     date_from: date | None = Query(None, alias="from"),
     date_to: date | None = Query(None, alias="to"),
+    rating: Literal["like", "dislike"] | None = None,
     user: User = Depends(get_current_user),
     db: Session = Depends(get_db),
 ) -> HistoryOut:
@@ -193,15 +194,15 @@ def history(
     if date_from > date_to:
         raise HTTPException(status_code=status.HTTP_400_BAD_REQUEST, detail="Дата начала позже даты конца")
 
-    outfits = db.scalars(
-        select(Outfit)
-        .where(
-            Outfit.user_id == user.id,
-            Outfit.selected.is_(True),
-            Outfit.date.between(date_from, date_to),
-        )
-        .order_by(Outfit.date.desc())
-    ).all()
+    query = select(Outfit).where(
+        Outfit.user_id == user.id,
+        Outfit.selected.is_(True),
+        Outfit.date.between(date_from, date_to),
+    )
+    # Экран «Нравится» из профиля (API.md, GET /outfit/history)
+    if rating is not None:
+        query = query.where(Outfit.rating == rating)
+    outfits = db.scalars(query.order_by(Outfit.date.desc())).all()
     suggestions = partners.suggest(db, user, outfits)
     return HistoryOut(
         outfits=[OutfitOut.from_outfit(outfit, suggestions.get(outfit.id)) for outfit in outfits],
@@ -243,12 +244,25 @@ def day_variants(db: Session, user: User, day) -> list[Outfit]:
     )
 
 
-def unselect(db: Session, variants: list[Outfit]) -> None:
+def unselect(db: Session, variants: list[Outfit]) -> bool:
+    """Снимает выбор со всех вариантов дня. True — день был отмечен «надет»: отметка переезжает
+    на новый выбранный вариант, передумать можно и после отметки (API.md, feedback)."""
+    worn = any(variant.worn for variant in variants)
     for variant in variants:
         variant.selected = False
+        if variant.worn:
+            variant.worn = False
+            if variant.rating is None:
+                variant.feedback_at = None
     # Снимаем выбор до того, как ставить новый: уникальный индекс «один выбранный
     # в день» база проверяет сразу на каждой команде, а не в конце транзакции
     db.flush()
+    return worn
+
+
+def mark_worn(outfit: Outfit) -> None:
+    outfit.worn = True
+    outfit.feedback_at = func.now()
 
 
 def build(
@@ -325,6 +339,7 @@ def add_variant(
     result: engine.OutfitResult,
     wardrobe: dict[int, Item],
     number: int,
+    worn: bool = False,
 ) -> None:
     db.add(
         Outfit(
@@ -336,6 +351,8 @@ def add_variant(
             explanation=result.explanation,
             missing=list(result.missing),
             items=[wardrobe[item_id] for item_id in result.item_ids],
+            worn=worn,
+            feedback_at=func.now() if worn else None,
         )
     )
 

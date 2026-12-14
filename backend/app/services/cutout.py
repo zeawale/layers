@@ -5,13 +5,14 @@
 но на одно фото берёт около 7 ГБ памяти и в Docker не помещается (HANDBOOK, 8).
 """
 
+import io
 import logging
 import secrets
 from collections.abc import Callable
 from pathlib import PurePosixPath
 
 import numpy as np
-from PIL import Image
+from PIL import Image, UnidentifiedImageError
 from sqlalchemy import update
 
 from app.database import SessionLocal
@@ -56,14 +57,60 @@ def clean(cutout: Image.Image) -> Image.Image | None:
     # Открытие подъедает край вещи — возвращаем его, мягкие края берём из исходной маски
     keep = ndimage.binary_dilation(largest, structure=disk)
     rgba[..., 3] = np.where(keep, alpha, 0)
+    return frame(rgba)
 
+
+def frame(rgba: np.ndarray) -> Image.Image | None:
+    """Обрезает прозрачные поля и оставляет вокруг вещи поле PADDING. None — непрозрачного нет."""
     rows, cols = np.nonzero(rgba[..., 3] > ALPHA_EDGE)
+    if not len(rows):
+        return None
     top, bottom, left, right = rows.min(), rows.max() + 1, cols.min(), cols.max() + 1
     pad = round(PADDING * max(right - left, bottom - top))
     trimmed = Image.fromarray(rgba[top:bottom, left:right])
     framed = Image.new("RGBA", (trimmed.width + 2 * pad, trimmed.height + 2 * pad), (0, 0, 0, 0))
     framed.paste(trimmed, (pad, pad))
     return framed
+
+
+class NotPng(Exception):
+    """Не PNG или больше MANUAL_MAX_SIDE."""
+
+
+class NothingLeft(Exception):
+    """Стёрли всё: ни одного непрозрачного пикселя."""
+
+
+# Своя вырезка с фронта: ластик работает по картинке не больше исходного фото с полями
+MANUAL_MAX_SIDE = 2048
+
+
+def save_manual(photo_id: int, data: bytes) -> None:
+    """Вещь без фона, подчищенная вручную (API.md, PUT /photos/{id}/cutout): заменяет прежнюю.
+
+    Фоновое вырезание её уже не перезапишет — оно пишет только туда, где cutout_path пустой.
+    """
+    try:
+        with Image.open(io.BytesIO(data)) as image:
+            if image.format != "PNG" or max(image.size) > MANUAL_MAX_SIDE:
+                raise NotPng
+            rgba = np.asarray(image.convert("RGBA")).copy()
+    except (UnidentifiedImageError, OSError):
+        raise NotPng
+    framed = frame(rgba)
+    if framed is None:
+        raise NothingLeft
+
+    with SessionLocal() as db:
+        photo = db.get(Photo, photo_id)
+        original = PurePosixPath(photo.path)
+        path = str(original.with_name(f"{original.stem}-{secrets.token_urlsafe(6)}.png"))
+        previous = photo.cutout_path
+        framed.save(MEDIA_DIR / path, "PNG", optimize=True)
+        photo.cutout_path = path
+        db.commit()
+    if previous:
+        (MEDIA_DIR / previous).unlink(missing_ok=True)
 
 
 def save_cutout(
