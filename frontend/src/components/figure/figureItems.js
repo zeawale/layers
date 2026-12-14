@@ -4,10 +4,27 @@ import { itemPhotoUrl } from '../../api/photos.js'
 // Остальные показываем маленькими плитками рядом (HANDBOOK 8, «Комплект дня на фигуре»)
 export const onFigure = (item) => Boolean(item.photo?.cutout_url)
 
-// Вещь для FigureView: рамка зависит от категории, картинка — вещь без фона. shift — { dx, dy }, если вещь сдвинули пальцем
-export const toFigureItem = (item, shift) => ({
-  id: item.id, name: item.name, category: item.category, src: itemPhotoUrl(item.photo), dx: shift?.dx ?? 0, dy: shift?.dy ?? 0,
+// Как вещь лежит на фигуре, пока человек её не трогал (API.md, Look, shifts)
+export const PLACE_DEFAULT = { dx: 0, dy: 0, scale: 1, rotate: 0, half: null }
+
+// Вещь для FigureView: рамка зависит от категории, картинка — вещь без фона.
+// place — { dx, dy, scale, rotate, half }, если вещь двигали, растягивали, крутили или располовинили
+export const toFigureItem = (item, place) => ({
+  id: item.id, name: item.name, category: item.category, src: itemPhotoUrl(item.photo), ...PLACE_DEFAULT, ...place,
 })
 
-// Сдвиги из ответа бэка (Look.shifts) — по id вещи
-export const shiftsById = (shifts = []) => Object.fromEntries(shifts.map((s) => [s.item_id, { dx: s.dx, dy: s.dy }]))
+// Положение вещей из ответа бэка (Look.shifts) — по id вещи
+export const shiftsById = (shifts = []) =>
+  Object.fromEntries(shifts.map(({ item_id: id, ...place }) => [id, { ...PLACE_DEFAULT, ...place }]))
+
+// Вещь сдвинута, растянута, повёрнута или половинка переключена руками — её отправляем в shifts
+export const placeChanged = (p) => Boolean(p && (p.dx || p.dy || p.scale !== 1 || p.rotate || p.half != null))
+
+// Половинка (HANDBOOK 8): человек решил сам (half — true или false) — так и рисуем. Не решал — куртка
+// поверх верха или платья лежит левой половиной, если её не сдвигали. items — снизу вверх
+const UNDER_COAT = ['top', 'dress']
+export function showHalf(items, index) {
+  const item = items[index]
+  if (item.half != null) return item.half
+  return item.category === 'outerwear' && !item.dx && !item.dy && items.slice(0, index).some((i) => UNDER_COAT.includes(i.category))
+}
