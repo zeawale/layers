@@ -4,23 +4,25 @@ import FaceOutlinedIcon from '@mui/icons-material/FaceOutlined'
 import LayersOutlinedIcon from '@mui/icons-material/LayersOutlined'
 
 import FigureView from '../../components/figure/FigureView.jsx'
-import { toFigureItem } from '../../components/figure/figureItems.js'
 
 // Фигура конструктора с кнопками справа: «Слои», «Фигура» (причёска и тело), «Случайно».
-// Вещи двигаются пальцем: shifts — { [id]: { dx, dy } }, onShift(id, dx, dy) — отпустили вещь
-export default function ConstructorStage({ figure, layers, shifts, onShift, showBody, showHair, onLayers, onFigure, onShuffle }) {
+// items — вещи для FigureView (figureItems.js). Их двигают, растягивают и крутят пальцами:
+// onShift(id, { dx, dy, scale, rotate }) — отпустили вещь
+export default function ConstructorStage({ figure, items, onShift, hasItems, showBody, showHair, onLayers, onFigure, onShuffle }) {
   return (
     <Box sx={{ position: 'relative', display: 'flex', flexDirection: 'column', alignItems: 'center', py: 1 }}>
       <FigureView
         figure={figure}
-        items={layers.map((item) => toFigureItem(item, shifts[item.id]))}
+        items={items}
         onShift={onShift}
         showBody={showBody}
         showHair={showHair}
         sx={{ height: '46dvh', minHeight: 300 }}
       />
-      {layers.length > 0 && (
-        <Typography variant="caption" sx={{ color: 'text.secondary', mt: 0.5 }}>Вещи можно двигать пальцем</Typography>
+      {hasItems && (
+        <Typography variant="caption" align="center" sx={{ color: 'text.secondary', mt: 0.5 }}>
+          Двигай вещь пальцем, двумя — растягивай и крути. Половинка — в «Слоях»
+        </Typography>
       )}
       <Box sx={{ position: 'absolute', right: 0, top: 8, display: 'flex', flexDirection: 'column', gap: 1.5 }}>
         <ToolButton icon={<LayersOutlinedIcon />} label="Слои" onClick={onLayers} />

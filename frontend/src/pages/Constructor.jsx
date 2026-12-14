@@ -7,7 +7,6 @@ import { createLook, updateLook } from '../api/looks.js'
 import { wearCustom } from '../api/outfit.js'
 import { updateMe } from '../api/users.js'
 import BackButton from '../components/BackButton.jsx'
-import { shiftsById } from '../components/figure/figureItems.js'
 import { LoadError, Loading } from '../components/LoadState.jsx'
 import Toast from '../components/Toast.jsx'
 import useAttributes from '../hooks/useAttributes.js'
@@ -20,6 +19,7 @@ import NoCutouts from './constructor/NoCutouts.jsx'
 import SaveLookDialog from './constructor/SaveLookDialog.jsx'
 import useConstructorData from './constructor/useConstructorData.js'
 import useOutfitLayers from './constructor/useOutfitLayers.js'
+import usePlacement from './constructor/usePlacement.js'
 
 // Конструктор комплектов (HANDBOOK 8): вещи без фона поверх фигуры, слои, случайный комплект,
 // причёска и фигура. /constructor — с пустой фигуры, ?look=id — «мой комплект»,
@@ -33,8 +33,9 @@ export default function Constructor() {
   const { attrs, label, error: attrsError, retry: retryAttrs } = useAttributes()
 
   const { layers, setLayers, toggle, move, remove, shuffle } = useOutfitLayers()
-  const [shifts, setShifts] = useState({}) // сдвиги пальцем: { [id]: { dx, dy } }, сохраняются в «Мои комплекты»
-  const start = (items, saved) => { setLayers(items); setShifts(shiftsById(saved)) }
+  // Как вещи лежат на фигуре — сохраняется в «Мои комплекты»
+  const placement = usePlacement(layers)
+  const start = (items, saved) => { setLayers(items); placement.reset(saved) }
   const { wardrobe, figure, setFigure, look, setLook, error, retry: retryData } = useConstructorData(lookId, state?.itemIds, start)
   const [category, setCategory] = useState(null)
   const [sheet, setSheet] = useState(null) // 'layers' | 'figure' | null
@@ -76,13 +77,8 @@ export default function Constructor() {
     act(() => updateMe({ figure }))
   }
 
-  // Сдвиги только у вещей, что сейчас на фигуре, и не нулевые (API.md, Look)
-  const moved = itemIds
-    .filter((id) => shifts[id] && (shifts[id].dx || shifts[id].dy))
-    .map((id) => ({ item_id: id, ...shifts[id] }))
-
   const save = (name) => act(async () => {
-    const data = { name, itemIds, shifts: moved }
+    const data = { name, itemIds, shifts: placement.changed }
     setLook(look ? await updateLook(look.id, data) : await createLook(data))
     setSaveOpen(false)
     setToast({ text: 'Комплект сохранён в «Мои комплекты»' })
@@ -113,14 +109,14 @@ export default function Constructor() {
         <>
           <ConstructorStage
             figure={figure}
-            layers={layers}
-            shifts={shifts}
-            onShift={(id, dx, dy) => setShifts((s) => ({ ...s, [id]: { dx, dy } }))}
+            items={placement.items}
+            onShift={placement.place}
             showBody={showBody}
             showHair={showHair}
             onLayers={() => setSheet('layers')}
             onFigure={() => setSheet('figure')}
-            onShuffle={() => { shuffle(wardrobe); setShifts({}) }}
+            onShuffle={() => { shuffle(wardrobe); placement.reset() }}
+            hasItems={layers.length > 0}
           />
           <CategoryPicker categories={categories} category={current} onCategory={setCategory} items={wardrobe} onIds={itemIds} onToggle={toggle} />
           {actionError && <Alert severity="error" sx={{ mt: 1.5 }}>{actionError}</Alert>}
@@ -131,7 +127,16 @@ export default function Constructor() {
         </>
       )}
 
-      <LayersSheet open={sheet === 'layers'} layers={layers} label={label} onMove={move} onRemove={remove} onClose={() => setSheet(null)} />
+      <LayersSheet
+        open={sheet === 'layers'}
+        layers={layers}
+        halves={placement.halves}
+        label={label}
+        onHalf={(id, half) => placement.place(id, { half })}
+        onMove={move}
+        onRemove={remove}
+        onClose={() => setSheet(null)}
+      />
       <FigureSheet
         open={sheet === 'figure'}
         figure={figure}

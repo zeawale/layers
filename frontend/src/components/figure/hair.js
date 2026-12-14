@@ -181,6 +181,33 @@ function curlStrokes(points, r) {
     .join(' ')
 }
 
+// Точка на плавной кривой через points (Catmull-Rom), t — от 0 до 1
+function along(points, t) {
+  const n = points.length - 1
+  const i = Math.min(n - 1, Math.floor(t * n))
+  const u = t * n - i
+  const [p0, p1, p2, p3] = [points[Math.max(0, i - 1)], points[i], points[i + 1], points[Math.min(n, i + 2)]]
+  const c = (k) => 0.5 * (2 * p1[k] + (p2[k] - p0[k]) * u + (2 * p0[k] - 5 * p1[k] + 4 * p2[k] - p3[k]) * u * u + (3 * p1[k] - p0[k] - 3 * p2[k] + p3[k]) * u * u * u)
+  return [c(0), c(1)]
+}
+
+// Прядь-лента вдоль кривой: width(t) — полная ширина, edge(t, k) — добавка к краю k (−1 левый, 1 правый),
+// например волнистость. Возвращает контур и at(t, f) — точку поперёк ленты (f от −1 до 1)
+function ribbon(points, width, edge = () => 0, steps = 40) {
+  const at = (t, f) => {
+    const [x, y] = along(points, t)
+    const [x2, y2] = along(points, Math.min(1, t + 0.01))
+    const [x1, y1] = along(points, Math.max(0, t - 0.01))
+    const len = Math.hypot(x2 - x1, y2 - y1) || 1
+    const nx = -(y2 - y1) / len
+    const ny = (x2 - x1) / len
+    const half = (width(t) / 2) * Math.abs(f) + (f ? edge(t, Math.sign(f)) : 0)
+    return [x + nx * half * Math.sign(f), y + ny * half * Math.sign(f)]
+  }
+  const ts = range(steps + 1).map((i) => i / steps)
+  return { d: smooth([...ts.map((t) => at(t, 1)), ...ts.reverse().map((t) => at(t, -1))]), at }
+}
+
 export function hairShapes(hair, figure) {
   const m = measure(figure)
   const { headRx: rx, headRy: ry } = m
@@ -268,17 +295,20 @@ export function hairShapes(hair, figure) {
       }
     }
     case 'ponytail': {
-      const tail = smooth([
-        [CX + rx * 0.4, top + 3], [CX + rx + 12, top + 8], [CX + rx + 15, HEAD_Y + 10], [CX + rx + 12, chin + 14],
-        [CX + rx + 13, SHOULDER_Y + 22], [CX + rx + 9, SHOULDER_Y + 36], [CX + rx + 5, SHOULDER_Y + 18],
-        [CX + rx + 4, chin + 6], [CX + rx + 3, HEAD_Y], [CX + rx * 0.2, top + 9],
-      ])
-      const tailLines = [0.35, 0.65].map((f) => smooth([
-        [CX + rx + lerp(3, 12, f), top + 10], [CX + rx + lerp(4, 14, f), HEAD_Y + 10], [CX + rx + lerp(4, 11, f), chin + 12], [CX + rx + lerp(6, 11, f), SHOULDER_Y + 26],
-      ], false)).join(' ')
+      // Высокий хвост: собран на макушке справа, пышный у основания, дугой уходит вправо и вниз за плечо.
+      // Голова гладко зачёсана назад, у основания хвоста — бугорок собранных волос
+      const tail = ribbon(
+        [[CX + rx * 0.3, top + 3], [CX + rx + 4, top - 2], [CX + rx + 12, top + 12], [CX + rx + 13, chin - 2], [CX + rx + 9, SHOULDER_Y - 6], [CX + rx + 11, SHOULDER_Y + 16]],
+        (t) => (t < 0.12 ? lerp(7, 13, t / 0.12) : t < 0.4 ? lerp(13, 15, (t - 0.12) / 0.28) : lerp(15, 1.5, ((t - 0.4) / 0.6) ** 1.3)),
+        (t, k) => 0.9 * Math.sin(t * Math.PI * 4 + (k > 0 ? 0 : 1.6)) * t,
+      )
+      const tailLines = [-0.6, -0.15, 0.3, 0.7].map((f) => smooth(range(9).map((i) => tail.at(0.06 + (i / 8) * (0.88 - Math.abs(f) * 0.25), f)), false)).join(' ')
+      const knot = smooth([[CX + rx * 0.05, top + 1], [CX + rx * 0.4, top - 4.5], [CX + rx * 0.85, top - 2.5], [CX + rx * 0.95, top + 4], [CX + rx * 0.4, top + 4]])
       return merge(
-        { behind: tail, lines: { behind: tailLines } },
-        asFront(cap({ rx, ry, vol: 3, brow: -ry * 0.05, line: 0.62 })),
+        // Затылок чуть шире головы — гладкие волосы видны у висков и за ушами
+        { behind: [smooth([[CX - rx - 3, HEAD_Y + 6], [CX - rx - 3, top + 6], [CX, top - 3], [CX + rx + 3, top + 6], [CX + rx + 3, HEAD_Y + 6], [CX, HEAD_Y + 10]]), tail.d], lines: { behind: tailLines } },
+        asFront(cap({ rx, ry, vol: 3, brow: ry * 0.05, line: 0.62 })),
+        { front: knot, lines: { front: smooth([[CX + rx * 0.2, top + 1], [CX + rx * 0.5, top - 2.5], [CX + rx * 0.85, top - 0.5]], false) } },
       )
     }
     case 'bun': {
@@ -291,27 +321,35 @@ export function hairShapes(hair, figure) {
       )
     }
     case 'braid': {
-      // Коса из-за уха через правое плечо: звенья-листья внахлёст, наклон чередуется
-      const path = (t) => [CX + rx - 1 + 9 * Math.sin(Math.min(1, t * 1.6) * Math.PI / 2) - 2 * t, chin - 6 + t * 80]
-      const links = range(14).map((i) => {
-        const t = i / 13
-        const [cx, cy] = path(t)
-        const s = i % 2 ? 1 : -1
-        return { cx: cx + s * 1.6, cy, tilt: s * 0.55, a: 6.4 - t * 1.6, b: 4.4 - t * 0.9 }
-      })
-      const leaf = ({ cx, cy, tilt, a, b }) => smooth(range(10).map((j) => {
-        const u = (j / 10) * Math.PI * 2
-        const x = a * Math.cos(u) * (1 - 0.25 * Math.sin(u)), y = b * Math.sin(u)
-        return [cx + x * Math.cos(tilt) - y * Math.sin(tilt), cy + x * Math.sin(tilt) + y * Math.cos(tilt)]
-      }))
-      const last = links[links.length - 1]
-      const tip = smooth([[last.cx - 2.5, last.cy + 3], [last.cx + 2.5, last.cy + 3], [last.cx + 3.5, last.cy + 13], [last.cx, last.cy + 17], [last.cx - 3.5, last.cy + 13]])
-      const strokes = links.map(({ cx, cy, tilt, a }) =>
-        `M${(cx - a * 0.6 * Math.cos(tilt)).toFixed(1)},${(cy - a * 0.6 * Math.sin(tilt)).toFixed(1)} L${(cx + a * 0.6 * Math.cos(tilt)).toFixed(1)},${(cy + a * 0.6 * Math.sin(tilt)).toFixed(1)}`,
-      ).join(' ')
+      // Коса через правое плечо: справа волосы собраны от виска, коса — сплошная лента с выпуклыми
+      // звеньями поочерёдно слева и справа и косыми прядями-ёлочкой; на конце резинка и кисточка
+      const n = 8
+      const route = [[CX + rx + 3, chin - 6], [CX + rx + 8, chin + 8], [CX + rx + 7, SHOULDER_Y + 6], [CX + rx + 4, SHOULDER_Y + 30], [CX + rx + 3, SHOULDER_Y + 40]]
+      const width = (t) => lerp(12, 7, t)
+      // Звено выпирает то слева, то справа: край — полуволны со сдвигом на ползвена
+      const edge = (t, k) => 1.6 * Math.abs(Math.sin(Math.PI * (t * n + (k > 0 ? 0.5 : 0))))
+      const body = ribbon(route, width, edge, 64)
+      const herring = range(n).map((i) => {
+        const t0 = i / n
+        const t1 = (i + 0.5) / n
+        const t2 = (i + 1) / n
+        // Прядь от левого края к середине и от правого края к середине, обе наискосок вниз
+        const l = smooth([body.at(t0 + 0.01, -0.95), body.at(lerp(t0, t1, 0.6), -0.45), body.at(t1 + 0.02, 0.05)], false)
+        const r = smooth([body.at(t1 + 0.01, 0.95), body.at(lerp(t1, t2, 0.6), 0.45), body.at(Math.min(1, t2 + 0.02), -0.05)], false)
+        return `${l} ${r}`
+      }).join(' ')
+      const end = route[route.length - 1]
+      const tuft = smooth([[end[0] - 3, end[1] - 1], [end[0] + 3, end[1] - 1], [end[0] + 5, end[1] + 9], [end[0] + 2, end[1] + 7], [end[0], end[1] + 11], [end[0] - 2, end[1] + 7], [end[0] - 5, end[1] + 9]])
+      const tie = smooth([[end[0] - 3.5, end[1] - 2.5], [end[0] + 3.5, end[1] - 2.5], [end[0] + 3.5, end[1] + 0.5], [end[0] - 3.5, end[1] + 0.5]])
+      // Прядь от правого виска вниз к началу косы — коса растёт из причёски, а не висит отдельно
+      const sweep = smooth([
+        [CX + rx - 3, HEAD_Y - ry * 0.35], [CX + rx + 4, HEAD_Y - 4], [CX + rx + 7, chin - 10], [CX + rx + 9, chin - 2],
+        [CX + rx + 2, chin - 2], [CX + rx - 1, chin - 12], [CX + rx - 2.5, HEAD_Y + 2],
+      ])
       return merge(
         { behind: smooth([[CX - rx - 4, HEAD_Y], [CX, top - 5], [CX + rx + 4, HEAD_Y], [CX + rx + 2, chin], [CX - rx - 2, chin]]) },
-        { braid: [...links.map(leaf), tip], lines: { braid: strokes } },
+        { back: sweep, lines: { back: smooth([[CX + rx - 1, HEAD_Y - 6], [CX + rx + 4, HEAD_Y + 4], [CX + rx + 5, chin - 4]], false) } },
+        { braid: [body.d, tuft, tie], lines: { braid: herring } },
         asFront(cap({ rx, ry, vol: 4, brow: ry * 0.3, line: 0.62, part: true })),
       )
     }
@@ -325,7 +363,7 @@ export function hairBottom(hair, figure) {
   const m = measure(figure)
   const bottoms = {
     lob: SHOULDER_Y + 14, long: SHOULDER_Y + 68, wavy: SHOULDER_Y + 64, curly: HEAD_Y + m.headRy + 34,
-    ponytail: SHOULDER_Y + 36, braid: HEAD_Y + m.headRy + 88, bob: HEAD_Y + m.headRy + 8,
+    ponytail: SHOULDER_Y + 16, braid: SHOULDER_Y + 50, bob: HEAD_Y + m.headRy + 8,
   }
   return bottoms[hair] ?? HEAD_Y + m.headRy
 }

@@ -1,37 +1,32 @@
-import { useId, useRef, useState } from 'react'
+import { useId, useRef } from 'react'
 import { Box } from '@mui/material'
 import { alpha, useTheme } from '@mui/material/styles'
 
 import { hairBottom, hairShapes } from './hair.js'
 import { accessoryPlace, bodyShapes, HEAD_Y, measure, slotBox, VIEW_H, VIEW_W } from './shapes.js'
+import { showHalf } from './figureItems.js'
 import useAlphaHit from './useAlphaHit.js'
+import useItemGestures from './useItemGestures.js'
 
 // Фигура по умолчанию — пока человек не настроил свою (API.md, «Фигура»)
 export const DEFAULT_FIGURE = { body: 'female', size: 'm', legs: 'normal', hair: 'bob', hair_color: 'brown' }
 
 const pct = (value, whole) => `${(value / whole) * 100}%`
 const layer = { position: 'absolute', inset: 0, width: '100%', height: '100%', overflow: 'visible' }
-const clamp = (v) => Math.max(-0.5, Math.min(0.5, v))
-
-// Куртка поверх верха или платья лежит половиной: слева куртка, справа видно, что под ней (HANDBOOK 8).
-// Сдвинутая пальцем — целиком
-const UNDER_COAT = ['top', 'dress']
-const isHalf = (items, index) =>
-  items[index].category === 'outerwear' && items.slice(0, index).some((i) => UNDER_COAT.includes(i.category))
 // Шапка и очки лежат поверх причёски, остальное — под прядями
 const overHair = (item) => item.category === 'accessory' && ['head', 'eyes'].includes(accessoryPlace(item.name))
 
 // Вещи на фигуре. Снизу вверх: волосы за спиной, силуэт, вещи без фона в порядке слоёв,
 // пряди поверх плеч, голова и макушка. figure — из профиля (null — по умолчанию).
-// items — [{ id, name, category, src, dx, dy }] снизу вверх; рамка вещи — по категории и фигуре (shapes.js),
-// dx, dy — сдвиг пальцем в долях фигуры. showBody, showHair — скрыть силуэт или причёску.
-// onShift(id, dx, dy) — вещи можно двигать пальцем (конструктор); без него фигура только показывает
+// items — [{ id, name, category, src, dx, dy, scale, rotate, half }] снизу вверх (figureItems.js); рамка
+// вещи — по категории и фигуре (shapes.js), dx, dy — сдвиг в долях фигуры, scale и rotate — пальцами,
+// half — половинка (showHalf). showBody, showHair — скрыть силуэт или причёску.
+// onShift(id, { dx, dy, scale, rotate }) — вещи можно двигать, растягивать и крутить (конструктор);
+// без него фигура только показывает
 export default function FigureView({ figure, items, showBody = true, showHair = true, onShift, sx }) {
   const theme = useTheme()
   const uid = useId().replace(/:/g, '')
   const box = useRef(null)
-  const drag = useRef(null)
-  const [live, setLive] = useState(null) // { id, dx, dy } — вещь, которую тянут сейчас
   const opaqueAt = useAlphaHit(items.map((i) => i.src), Boolean(onShift))
 
   const f = { ...DEFAULT_FIGURE, ...figure }
@@ -69,60 +64,39 @@ export default function FigureView({ figure, items, showBody = true, showHair = 
     </g>
   )
 
-  const placed = items.map((item, index) => {
-    const slot = slotBox(item.category, f, item.name)
-    const shift = live?.id === item.id ? live : item
-    const dx = shift.dx ?? 0
-    const dy = shift.dy ?? 0
-    // Отодвинутую пальцем куртку показываем целиком: её положение выбрал человек
-    return { item, slot, half: isHalf(items, index) && !dx && !dy, top: overHair(item), dx, dy }
-  })
+  const { live, handlers } = useItemGestures(box, pick, onShift, Boolean(onShift))
 
-  // Какую вещь взяли: сверху вниз первая, у которой под пальцем не прозрачный пиксель
-  function pick(event) {
+  // Вещь, которую держат пальцами, — на том месте, где она сейчас под пальцами
+  const now = items.map((item) => (live?.id === item.id ? { ...item, ...live } : item))
+  const placed = now.map((item, index) => ({
+    item, slot: slotBox(item.category, f, item.name), half: showHalf(now, index), top: overHair(item),
+  }))
+
+  // Какую вещь взяли: сверху вниз первая, у которой под пальцем не прозрачный пиксель.
+  // Точку переводим в рамку вещи до поворота и масштаба (они вокруг центра рамки)
+  function pick(clientX, clientY) {
     const rect = box.current.getBoundingClientRect()
-    const fx = (event.clientX - rect.left) / rect.width
-    const fy = (event.clientY - rect.top) / rect.height
+    const px = clientX - rect.left
+    const py = clientY - rect.top
     // В том же порядке, в каком рисуем: шапка и очки — над всем
     for (const p of [...placed.filter((q) => !q.top), ...placed.filter((q) => q.top)].reverse()) {
-      const left = p.slot.left / VIEW_W + p.dx
-      const topF = p.slot.top / VIEW_H + p.dy
-      const w = p.slot.width / VIEW_W
-      const h = p.slot.height / VIEW_H
-      const x = (fx - left) / w
-      const y = (fy - topF) / h
+      const { item, slot } = p
+      const w = (slot.width / VIEW_W) * rect.width
+      const h = (slot.height / VIEW_H) * rect.height
+      const vx = px - ((slot.left / VIEW_W + item.dx) * rect.width + w / 2)
+      const vy = py - ((slot.top / VIEW_H + item.dy) * rect.height + h / 2)
+      const a = (item.rotate * Math.PI) / 180
+      const x = (vx * Math.cos(a) + vy * Math.sin(a)) / item.scale / w + 0.5
+      const y = (vy * Math.cos(a) - vx * Math.sin(a)) / item.scale / h + 0.5
       if (x < 0 || y < 0 || x > (p.half ? 0.5 : 1) || y > 1) continue
-      if (opaqueAt(p.item.src, { width: w * rect.width, height: h * rect.height }, x, y, p.slot.align)) return { p, rect }
+      if (opaqueAt(item.src, { width: w, height: h }, x, y, slot.align)) {
+        return { id: item.id, t: { dx: item.dx, dy: item.dy, scale: item.scale, rotate: item.rotate } }
+      }
     }
     return null
   }
 
-  const handlers = onShift && {
-    onPointerDown(event) {
-      const hit = pick(event)
-      if (!hit) return
-      event.currentTarget.setPointerCapture(event.pointerId)
-      drag.current = { id: hit.p.item.id, x: event.clientX, y: event.clientY, dx: hit.p.dx, dy: hit.p.dy, rect: hit.rect }
-      setLive({ id: hit.p.item.id, dx: hit.p.dx, dy: hit.p.dy })
-    },
-    onPointerMove(event) {
-      const d = drag.current
-      if (!d) return
-      setLive({ id: d.id, dx: clamp(d.dx + (event.clientX - d.x) / d.rect.width), dy: clamp(d.dy + (event.clientY - d.y) / d.rect.height) })
-    },
-    onPointerUp() {
-      const d = drag.current
-      drag.current = null
-      if (d && live) onShift(d.id, Math.round(live.dx * 1000) / 1000, Math.round(live.dy * 1000) / 1000)
-      setLive(null)
-    },
-    onPointerCancel() {
-      drag.current = null
-      setLive(null)
-    },
-  }
-
-  const itemImage = ({ item, slot, half, dx, dy }) => (
+  const itemImage = ({ item, slot, half }) => (
     <Box
       key={item.id}
       component="img"
@@ -131,13 +105,14 @@ export default function FigureView({ figure, items, showBody = true, showHair = 
       draggable={false}
       sx={{
         position: 'absolute',
-        left: `calc(${pct(slot.left, VIEW_W)} + ${dx * 100}%)`,
-        top: `calc(${pct(slot.top, VIEW_H)} + ${dy * 100}%)`,
+        left: `calc(${pct(slot.left, VIEW_W)} + ${item.dx * 100}%)`,
+        top: `calc(${pct(slot.top, VIEW_H)} + ${item.dy * 100}%)`,
         width: pct(slot.width, VIEW_W),
         height: pct(slot.height, VIEW_H),
         objectFit: 'contain',
         objectPosition: slot.align,
         clipPath: half ? 'inset(0 50% 0 0)' : 'none',
+        transform: item.scale !== 1 || item.rotate ? `rotate(${item.rotate}deg) scale(${item.scale})` : 'none',
         pointerEvents: 'none',
         filter: live?.id === item.id ? `drop-shadow(0 6px 10px ${alpha(black, 0.25)})` : 'none',
       }}
