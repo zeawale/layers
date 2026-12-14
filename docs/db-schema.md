@@ -116,6 +116,7 @@ erDiagram
 | id | serial | PK | |
 | user_id | int | FK → users.id, not null | кто загрузил; чужое фото к вещи привязать нельзя |
 | path | text | not null | путь к файлу на диске, не сам файл |
+| cutout_path | text | | путь к PNG с вырезанной вещью без фона; `null` — ещё не вырезали, не вышло или фото профиля |
 | created_at | timestamptz | not null, default now() | |
 
 Фото без вещи старше суток бэк удаляет вместе с файлом (`created_at` для этого и нужен). Фото профиля (`users.avatar_photo_id`) не трогает: оно тоже без вещи, но не брошенное.
@@ -132,7 +133,7 @@ erDiagram
 | category | text | not null | значение из attributes.md: category |
 | color | text | not null | значение из attributes.md: color |
 | warmth | smallint | not null, 1–5 | значение из attributes.md: warmth |
-| style | text | | значение из attributes.md: style; `null` — подходит под любой стиль |
+| styles | text[] | not null, default '{}' | значения из attributes.md: style, можно несколько; пусто — подходит под любой стиль (до 2026-12-14 — одно поле `style`) |
 | water_resistance | boolean | not null, default false | значение из attributes.md: water_resistance |
 | photo_id | int | FK → photos.id, unique, on delete set null | `null` — вещь без фото; одно фото — одна вещь |
 | created_at | timestamptz | not null, default now() | |
