@@ -8,10 +8,12 @@ export function getToday() {
 }
 
 // from, to — даты YYYY-MM-DD; без них бэк отдаёт последние 30 дней
-export function getHistory({ from, to } = {}) {
+// rating — только комплекты с этой оценкой: экран «Нравится» из профиля (API.md, GET /outfit/history)
+export function getHistory({ from, to, rating } = {}) {
   const params = new URLSearchParams()
   if (from) params.set('from', from)
   if (to) params.set('to', to)
+  if (rating) params.set('rating', rating)
   const query = params.toString()
   return api(`/outfit/history${query ? `?${query}` : ''}`)
 }

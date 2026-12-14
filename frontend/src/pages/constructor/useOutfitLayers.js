@@ -5,6 +5,7 @@ import { LAYER_ORDER } from '../../components/figure/shapes.js'
 const rank = (category) => (LAYER_ORDER.includes(category) ? LAYER_ORDER.indexOf(category) : LAYER_ORDER.length)
 // Платье заменяет верх с низом, верх или низ — платье
 const CONFLICTS = { dress: ['top', 'bottom'], top: ['dress'], bottom: ['dress'] }
+const MANY = ['accessory']
 const pickRandom = (list) => list[Math.floor(Math.random() * list.length)]
 
 // Слои конструктора: вещи снизу вверх. Новая вещь встаёт в свой слой по умолчанию (обувь под брюками,
@@ -15,7 +16,8 @@ export default function useOutfitLayers(initial = []) {
   function toggle(item) {
     setLayers((current) => {
       if (current.some((i) => i.id === item.id)) return current.filter((i) => i.id !== item.id)
-      const replaced = [item.category, ...(CONFLICTS[item.category] ?? [])]
+      // Аксессуаров может быть несколько (шапка, шарф, сумка), остальное — по одной вещи на категорию
+      const replaced = [...(MANY.includes(item.category) ? [] : [item.category]), ...(CONFLICTS[item.category] ?? [])]
       const kept = current.filter((i) => !replaced.includes(i.category))
       const at = kept.findIndex((i) => rank(i.category) > rank(item.category))
       return at === -1 ? [...kept, item] : [...kept.slice(0, at), item, ...kept.slice(at)]

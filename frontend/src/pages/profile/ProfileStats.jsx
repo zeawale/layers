@@ -1,3 +1,4 @@
+import { useNavigate } from 'react-router-dom'
 import { Box, Button, Typography } from '@mui/material'
 import FavoriteIcon from '@mui/icons-material/Favorite'
 
@@ -11,6 +12,7 @@ const LIKE_ICON = <FavoriteIcon titleAccess="с «Нравится»" sx={{ widt
 // Ряд счётчиков 4.2. Пока грузятся — три плитки со скелетоном, не загрузились — строка той же высоты
 // с «Повторить»: счётчики не главное на экране, большой LoadError с красной плашкой здесь лишний
 export default function ProfileStats({ stats, error, onRetry }) {
+  const navigate = useNavigate()
   if (error) {
     return (
       <ProfileCard sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, py: 1.25 }}>
@@ -24,9 +26,9 @@ export default function ProfileStats({ stats, error, onRetry }) {
     <Box sx={{ display: 'flex', gap: 1.5 }}>
       {stats ? (
         <>
-          <StatTile value={stats.items} label={plural(stats.items, ['вещь', 'вещи', 'вещей'])} />
-          <StatTile value={stats.outfits} label={plural(stats.outfits, ['комплект', 'комплекта', 'комплектов'])} />
-          <StatTile value={stats.liked} icon={LIKE_ICON} />
+          <StatTile value={stats.items} label={plural(stats.items, ['вещь', 'вещи', 'вещей'])} onClick={() => navigate('/wardrobe')} />
+          <StatTile value={stats.outfits} label={plural(stats.outfits, ['комплект', 'комплекта', 'комплектов'])} onClick={() => navigate('/history')} />
+          <StatTile value={stats.liked} icon={LIKE_ICON} title={`Нравится: ${stats.liked}`} onClick={() => navigate('/likes')} />
         </>
       ) : (
         [0, 1, 2].map((i) => <StatTile key={i} loading />)

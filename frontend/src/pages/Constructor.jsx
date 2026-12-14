@@ -7,6 +7,7 @@ import { createLook, updateLook } from '../api/looks.js'
 import { wearCustom } from '../api/outfit.js'
 import { updateMe } from '../api/users.js'
 import BackButton from '../components/BackButton.jsx'
+import { shiftsById } from '../components/figure/figureItems.js'
 import { LoadError, Loading } from '../components/LoadState.jsx'
 import Toast from '../components/Toast.jsx'
 import useAttributes from '../hooks/useAttributes.js'
@@ -32,7 +33,9 @@ export default function Constructor() {
   const { attrs, label, error: attrsError, retry: retryAttrs } = useAttributes()
 
   const { layers, setLayers, toggle, move, remove, shuffle } = useOutfitLayers()
-  const { wardrobe, figure, setFigure, look, setLook, error, retry: retryData } = useConstructorData(lookId, state?.itemIds, setLayers)
+  const [shifts, setShifts] = useState({}) // сдвиги пальцем: { [id]: { dx, dy } }, сохраняются в «Мои комплекты»
+  const start = (items, saved) => { setLayers(items); setShifts(shiftsById(saved)) }
+  const { wardrobe, figure, setFigure, look, setLook, error, retry: retryData } = useConstructorData(lookId, state?.itemIds, start)
   const [category, setCategory] = useState(null)
   const [sheet, setSheet] = useState(null) // 'layers' | 'figure' | null
   const [showBody, setShowBody] = useState(true)
@@ -73,8 +76,14 @@ export default function Constructor() {
     act(() => updateMe({ figure }))
   }
 
+  // Сдвиги только у вещей, что сейчас на фигуре, и не нулевые (API.md, Look)
+  const moved = itemIds
+    .filter((id) => shifts[id] && (shifts[id].dx || shifts[id].dy))
+    .map((id) => ({ item_id: id, ...shifts[id] }))
+
   const save = (name) => act(async () => {
-    setLook(look ? await updateLook(look.id, { name, itemIds }) : await createLook({ name, itemIds }))
+    const data = { name, itemIds, shifts: moved }
+    setLook(look ? await updateLook(look.id, data) : await createLook(data))
     setSaveOpen(false)
     setToast({ text: 'Комплект сохранён в «Мои комплекты»' })
   })
@@ -105,11 +114,13 @@ export default function Constructor() {
           <ConstructorStage
             figure={figure}
             layers={layers}
+            shifts={shifts}
+            onShift={(id, dx, dy) => setShifts((s) => ({ ...s, [id]: { dx, dy } }))}
             showBody={showBody}
             showHair={showHair}
             onLayers={() => setSheet('layers')}
             onFigure={() => setSheet('figure')}
-            onShuffle={() => shuffle(wardrobe)}
+            onShuffle={() => { shuffle(wardrobe); setShifts({}) }}
           />
           <CategoryPicker categories={categories} category={current} onCategory={setCategory} items={wardrobe} onIds={itemIds} onToggle={toggle} />
           {actionError && <Alert severity="error" sx={{ mt: 1.5 }}>{actionError}</Alert>}

@@ -1,12 +1,11 @@
 import { useEffect, useState } from 'react'
-import { useNavigate, useParams } from 'react-router-dom'
+import { useLocation, useNavigate, useParams } from 'react-router-dom'
 import { Box, Typography } from '@mui/material'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 import CheckroomOutlined from '@mui/icons-material/CheckroomOutlined'
 
 import { getHistory } from '../api/outfit.js'
 import { getMe } from '../api/users.js'
-import Explanation from '../components/Explanation.jsx'
 import FeedbackBar from '../components/FeedbackBar.jsx'
 import EmptyPanel from '../components/EmptyPanel.jsx'
 import { LoadError, Loading } from '../components/LoadState.jsx'
@@ -25,10 +24,12 @@ import RatingNote from './history/RatingNote.jsx'
 import WeatherChip from './history/WeatherChip.jsx'
 
 // Макеты 4.1 «История · прошлый день» и 4.1a «без отметки». Отдельного GET /outfit/{id} в API нет —
-// берём день из истории (те же 30 дней, что в списке)
+// берём день из истории: те же 30 дней, что в списке, а с экрана «Нравится» — с state.from, даты регистрации.
+// state.back — куда ведёт «назад»: в историю или обратно в «Нравится»
 export default function HistoryDay() {
   const { id } = useParams()
   const navigate = useNavigate()
+  const { state } = useLocation()
   const { label, attrs, error: attrsError, retry: retryAttrs } = useAttributes()
   const [outfit, setOutfit] = useState(undefined) // undefined — грузится, null — такого дня в истории нет
   const [figure, setFigure] = useState(undefined) // фигура из профиля: null — по умолчанию
@@ -41,16 +42,16 @@ export default function HistoryDay() {
 
   useEffect(() => {
     setError(null)
-    Promise.all([getHistory(), getMe()])
+    Promise.all([getHistory({ from: state?.from }), getMe()])
       .then(([data, me]) => {
         setOutfit(data.outfits.find((o) => String(o.id) === id) ?? null)
         setFigure(me.figure)
       })
       .catch(setError)
-  }, [id, attempt])
+  }, [id, attempt, state?.from])
 
   const retry = () => { setAttempt((n) => n + 1); retryAttrs() }
-  const toList = () => navigate('/history')
+  const toList = () => navigate(state?.back ?? '/history')
   if (error?.offline) return <NoConnection onRetry={retry} />
   const failed = error?.message || attrsError
 
@@ -84,7 +85,6 @@ export default function HistoryDay() {
                   ? <OutfitOnFigure figure={figure} items={outfit.items} label={label} />
                   : <OutfitGrid items={outfit.items} label={label} />}
               </Panel>
-              <Explanation title="Почему был этот комплект" text={outfit.explanation} />
               {outfit.feedback?.rating && !editing ? (
                 <RatingNote feedback={outfit.feedback} onEdit={() => setEditing(true)} />
               ) : (

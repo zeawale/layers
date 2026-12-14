@@ -7,7 +7,7 @@ import { DEFAULT_FIGURE } from '../../components/figure/FigureView.jsx'
 import { onFigure } from '../../components/figure/figureItems.js'
 
 // Данные конструктора: вещи без фона, фигура из профиля и «мой комплект», если открыли его.
-// onStart(вещи) — с чего начать: вещи комплекта или переданные id (комплект дня), снизу вверх
+// onStart(вещи, сдвиги) — с чего начать: вещи комплекта со сдвигами или переданные id (комплект дня), снизу вверх
 export default function useConstructorData(lookId, startIds, onStart) {
   const [wardrobe, setWardrobe] = useState(null)
   const [figure, setFigure] = useState(null)
@@ -26,7 +26,7 @@ export default function useConstructorData(lookId, startIds, onStart) {
         setFigure({ ...DEFAULT_FIGURE, ...me.figure })
         setLook(found)
         const start = found ? found.items : (startIds ?? []).map((id) => usable.find((i) => i.id === id))
-        onStart(start.filter((item) => item && onFigure(item)))
+        onStart(start.filter((item) => item && onFigure(item)), found?.shifts ?? [])
       })
       .catch((err) => active && setError(err.message))
     return () => { active = false }

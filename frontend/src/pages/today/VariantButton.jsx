@@ -8,7 +8,7 @@ const spin = keyframes`to { transform: rotate(360deg); }`
 // Число — номер выбранного среди вариантов движка и variants_max (API.md, OutfitDay); variant null —
 // выбран свой комплект из конструктора, подпись «Свой». Лимит исчерпан — кнопка как на 2.8:
 // без белой заливки, серый текст, неактивна. Пока собирается вариант или сохраняется переключение
-// (busy), стрелки крутятся. disabled — комплект отмечен «надет» или сохраняется оценка: кнопка неактивна
+// (busy), стрелки крутятся. disabled — сохраняется оценка: кнопка неактивна
 export default function VariantButton({ variant, max, canMore, busy, disabled, onClick }) {
   return (
     <Button
