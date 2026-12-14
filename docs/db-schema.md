@@ -83,7 +83,7 @@ erDiagram
 | city | text | | название города; `null`, пока пользователь не указал |
 | lat | numeric | | координаты города, округлены до 2 знаков; заполняет бэк (геокодер Open-Meteo, Nominatim или подсказка `GET /geo/cities`) |
 | lon | numeric | | |
-| style | text | | значение из attributes.md: style; `null` — не выбран |
+| styles | text[] | not null, default '{}' | значения из attributes.md: style, можно несколько; пусто — не выбран, подходят все (до 2026-12-14 — одно поле `style`) |
 | liked_colors | text[] | not null, default '{}' | значения из attributes.md: color |
 | disliked_colors | text[] | not null, default '{}' | значения из attributes.md: color |
 | avatar_photo_id | int | FK → photos.id, unique, on delete set null | фото профиля; `null` — нет фото. Фото, привязанное к вещи, сюда привязать нельзя (проверяет бэк) |
@@ -105,7 +105,7 @@ erDiagram
 | used_at | timestamptz | | когда использован; `null` — ещё нет |
 | created_at | timestamptz | not null, default now() | для лимита «не чаще раза в минуту» |
 
-Токен рабочий, если `used_at` пустой и `expires_at` в будущем. Новый запрос сброса помечает все прошлые рабочие токены пользователя использованными. Объект `preferences` в API — это `style`, `liked_colors`, `disliked_colors`.
+Токен рабочий, если `used_at` пустой и `expires_at` в будущем. Новый запрос сброса помечает все прошлые рабочие токены пользователя использованными. Объект `preferences` в API — это `styles`, `liked_colors`, `disliked_colors`.
 
 ### photos
 
