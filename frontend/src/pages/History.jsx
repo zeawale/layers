@@ -1,13 +1,12 @@
 import { useEffect, useState } from 'react'
 import { useNavigate } from 'react-router-dom'
-import { Box, Button, Typography } from '@mui/material'
+import { Box, Typography } from '@mui/material'
 import CalendarMonthOutlined from '@mui/icons-material/CalendarMonthOutlined'
 
 import { getHistory } from '../api/outfit.js'
-import IconCircle from '../components/IconCircle.jsx'
+import EmptyPanel from '../components/EmptyPanel.jsx'
 import { LoadError, Loading } from '../components/LoadState.jsx'
 import NoConnection from '../components/NoConnection.jsx'
-import Panel from '../components/Panel.jsx'
 import HistoryRow from './history/HistoryRow.jsx'
 
 // Макет 4.0 «История» (тексты на «ты», HANDBOOK, раздел 8; подзаголовок без рода — «носил/носила» не знаем): последние комплекты по дням, новые сверху (GET /outfit/history — 30 дней,
@@ -37,12 +36,13 @@ export default function History() {
       {!error && !outfits && <Loading />}
 
       {outfits?.length === 0 && (
-        <Panel sx={{ display: 'flex', flexDirection: 'column', alignItems: 'center', textAlign: 'center' }}>
-          <IconCircle tone="neutral" sx={{ mb: 2.5 }}><CalendarMonthOutlined /></IconCircle>
-          <Typography variant="h3" component="h2" sx={{ mb: 1.5 }}>Пока пусто</Typography>
-          <Typography sx={{ color: 'text.secondary', mb: 3 }}>Здесь появятся комплекты по дням — начиная с сегодняшнего.</Typography>
-          <Button variant="contained" size="large" fullWidth onClick={() => navigate('/today')}>К комплекту дня</Button>
-        </Panel>
+        <EmptyPanel
+          icon={<CalendarMonthOutlined />}
+          title="Пока пусто"
+          text="Здесь появятся комплекты по дням — начиная с сегодняшнего."
+          action="К комплекту дня"
+          onAction={() => navigate('/today')}
+        />
       )}
 
       {outfits?.length > 0 && (
