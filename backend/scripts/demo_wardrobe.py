@@ -33,7 +33,7 @@ PROFILE = {
     "city": "Санкт-Петербург",
     "lat": 59.94,
     "lon": 30.31,
-    "style": "casual",
+    "styles": ["casual"],
     "liked_colors": ["black", "beige"],
     "disliked_colors": [],
 }
@@ -137,6 +137,8 @@ def check_attributes() -> None:
         assert style is None or style in values("style"), name
     for color in PROFILE["liked_colors"] + PROFILE["disliked_colors"]:
         assert color in values("color"), color
+    for style in PROFILE["styles"]:
+        assert style in values("style"), style
 
 
 def find_photo(folder: Path, name: str) -> Path | None:

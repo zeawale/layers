@@ -36,8 +36,8 @@ BASIC = [
 ]
 
 
-def preferences(style=None, liked=(), disliked=()) -> Preferences:
-    return Preferences(style=style, liked_colors=frozenset(liked), disliked_colors=frozenset(disliked))
+def preferences(styles=(), liked=(), disliked=()) -> Preferences:
+    return Preferences(styles=frozenset(styles), liked_colors=frozenset(liked), disliked_colors=frozenset(disliked))
 
 
 def outfit_ids(req) -> set[int]:
@@ -69,8 +69,22 @@ def test_style_filters_items():
         item(2, "Рубашка", "top", "white", 2, style="business"),
         item(3, "Брюки", "bottom", "black", 2),
     ]
-    assert outfit_ids(request(AUTUMN_DAY, CLEAR, wardrobe, preferences(style="business"))) == {2, 3}
-    assert outfit_ids(request(AUTUMN_DAY, CLEAR, wardrobe, preferences(style="sport"))) == {1, 3}
+    assert outfit_ids(request(AUTUMN_DAY, CLEAR, wardrobe, preferences(styles=["business"]))) == {2, 3}
+    assert outfit_ids(request(AUTUMN_DAY, CLEAR, wardrobe, preferences(styles=["sport"]))) == {1, 3}
+
+
+def test_several_styles_keep_items_of_each():
+    wardrobe = [
+        item(1, "Худи", "top", "gray", 2, style="sport"),
+        item(2, "Рубашка", "top", "white", 2, style="business"),
+        item(3, "Брюки", "bottom", "black", 2, style="casual"),
+    ]
+    result = build_outfit(request(AUTUMN_DAY, CLEAR, wardrobe, preferences(styles=["sport", "casual"])))
+    assert set(result.item_ids) == {1, 3}
+    assert "под твои стили — «спортивный» и «повседневный»" in result.explanation
+    # Рубашка не в выбранных стилях: в комплект попадает, только когда другого верха нет
+    alone = build_outfit(request(AUTUMN_DAY, CLEAR, wardrobe[1:], preferences(styles=["sport", "casual"])))
+    assert 2 in alone.item_ids and "не в твоём стиле" in alone.explanation
 
 
 def test_worn_yesterday_is_skipped_while_there_is_a_replacement():

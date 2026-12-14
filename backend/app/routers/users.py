@@ -36,7 +36,7 @@ def update_me(
 
     if "preferences" in sent:
         preferences = body.preferences
-        user.style = preferences.style if preferences else None
+        user.styles = preferences.styles if preferences else []
         user.liked_colors = preferences.liked_colors if preferences else []
         user.disliked_colors = preferences.disliked_colors if preferences else []
 

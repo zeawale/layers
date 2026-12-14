@@ -99,9 +99,13 @@ def preference_sentences(
     elif liked:
         sentences.append(f"{name(liked[0])} — в любимом цвете.")
     styled = [item for item in items if "style" not in compromises.get(item.id, [])]
-    if preferences.style and items and len(styled) == len(items):
-        label = STYLE_LABELS.get(preferences.style, preferences.style).lower()
-        sentences.append(f"Всё подходит под твой стиль — «{label}».")
+    if preferences.styles and items and len(styled) == len(items):
+        # Порядок — как в справочнике, чтобы фраза не менялась от вызова к вызову
+        labels = [f"«{label.lower()}»" for value, label in STYLE_LABELS.items() if value in preferences.styles]
+        if len(labels) == 1:
+            sentences.append(f"Всё подходит под твой стиль — {labels[0]}.")
+        else:
+            sentences.append(f"Всё подходит под твои стили — {', '.join(labels[:-1])} и {labels[-1]}.")
     return sentences
 
 

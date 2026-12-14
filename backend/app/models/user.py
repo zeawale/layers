@@ -19,7 +19,9 @@ class User(Base):
     city: Mapped[str | None] = mapped_column(Text)
     lat: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
     lon: Mapped[Decimal | None] = mapped_column(Numeric(5, 2))
-    style: Mapped[str | None] = mapped_column(Text)
+    styles: Mapped[list[str]] = mapped_column(
+        ARRAY(Text), default=list, server_default=text("'{}'")
+    )
     liked_colors: Mapped[list[str]] = mapped_column(
         ARRAY(Text), default=list, server_default=text("'{}'")
     )

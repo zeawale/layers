@@ -34,16 +34,17 @@ UtcDatetime = Annotated[
 
 
 class Preferences(BaseModel):
-    style: str | None = None
+    styles: list[str] = []
     liked_colors: list[str] = []
     disliked_colors: list[str] = []
 
-    @field_validator("style")
+    @field_validator("styles")
     @classmethod
-    def check_style(cls, style: str | None) -> str | None:
-        if style is not None and style not in values("style"):
-            raise ValueError(f"Неизвестный стиль: {style}")
-        return style
+    def check_styles(cls, styles: list[str]) -> list[str]:
+        unknown = [style for style in styles if style not in values("style")]
+        if unknown:
+            raise ValueError(f"Неизвестный стиль: {', '.join(unknown)}")
+        return list(dict.fromkeys(styles))
 
     @field_validator("liked_colors", "disliked_colors")
     @classmethod
@@ -82,7 +83,7 @@ class UserOut(BaseModel):
             lat=user.lat,
             lon=user.lon,
             preferences=Preferences.model_construct(
-                style=user.style,
+                styles=user.styles,
                 liked_colors=user.liked_colors,
                 disliked_colors=user.disliked_colors,
             ),

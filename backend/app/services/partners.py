@@ -43,7 +43,7 @@ def pick(catalog: list[PartnerProduct], outfit: Outfit, category: str, user: Use
         if product.category == category
         and (product.water_resistance or not waterproof)
         and abs(product.warmth - target) <= WARMTH_TOLERANCE
-        and (not product.style or not user.style or product.style == user.style)
+        and (not product.style or not user.styles or product.style in user.styles)
         and product.color not in user.disliked_colors
     ]
     # В дождь и снег непромокаемая обувь полезнее остальной — её первой (API.md, «Порядок»)
