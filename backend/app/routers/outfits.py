@@ -24,15 +24,36 @@ RATINGS_DAYS = 30
 def get_today(user: User = Depends(get_current_user), db: Session = Depends(get_db)) -> OutfitDayOut:
     record = today_weather(db, user)
     variants = day_variants(db, user, record.date)
-    if not variants:
+    if not variants or is_empty_day(variants):
         lock_user(db, user)
-        # Пока ждали блокировку, первый вариант мог собрать параллельный запрос
+        # Пока ждали блокировку, день мог собрать или пересобрать параллельный запрос
         variants = day_variants(db, user, record.date)
         if not variants:
             add_variant(db, user, record, *build(db, user, record, shown=[]), number=1)
             db.commit()
             variants = day_variants(db, user, record.date)
+        elif is_empty_day(variants):
+            variants = rebuild_empty_day(db, user, record, variants)
     return day_out(db, user, variants)
+
+
+def is_empty_day(variants: list[Outfit]) -> bool:
+    """Ни в одном варианте нет вещей и ничего не оценено — показывать нечего (API.md, GET /outfit/today)."""
+    return all(not variant.items and variant.rating is None and not variant.worn for variant in variants)
+
+
+def rebuild_empty_day(db: Session, user: User, record: WeatherRecord, variants: list[Outfit]) -> list[Outfit]:
+    """День собран, когда вещей не было: появились — собираем заново, пустые варианты удаляем."""
+    result, wardrobe = build(db, user, record, shown=[])
+    if not result.item_ids:
+        return variants
+    for variant in variants:
+        db.delete(variant)
+    # Удаляем до вставки: номер 1 и «один выбранный в день» база проверяет сразу
+    db.flush()
+    add_variant(db, user, record, result, wardrobe, number=1)
+    db.commit()
+    return day_variants(db, user, record.date)
 
 
 @router.post("/today/regenerate", status_code=status.HTTP_201_CREATED)
