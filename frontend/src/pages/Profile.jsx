@@ -12,6 +12,7 @@ import { getMe } from '../api/users.js'
 import Avatar from '../components/Avatar.jsx'
 import { LoadError, Loading } from '../components/LoadState.jsx'
 import SourcesNote from '../components/SourcesNote.jsx'
+import { sortStyleValues } from '../components/StyleStep.jsx'
 import useAttributes from '../hooks/useAttributes.js'
 import ColorRow from './profile/ColorRow.jsx'
 import PhotoSheet from './profile/PhotoSheet.jsx'
@@ -88,16 +89,21 @@ export default function Profile() {
 
       <ProfileCard>
         <CardHeader title="Мой стиль" onEdit={() => navigate('/profile/style')} />
-        {prefs.style ? (
-          <Box
-            sx={{
-              display: 'inline-flex', alignItems: 'center', gap: 1,
-              px: 2, py: 1, borderRadius: 999,
-              bgcolor: 'text.primary', color: 'background.paper',
-            }}
-          >
-            <CheckIcon fontSize="small" />
-            <Typography variant="subtitle1" component="span">{label('style', prefs.style)}</Typography>
+        {prefs.styles.length ? (
+          <Box sx={{ display: 'flex', flexWrap: 'wrap', gap: 1 }}>
+            {sortStyleValues(prefs.styles).map((value) => (
+              <Box
+                key={value}
+                sx={{
+                  display: 'inline-flex', alignItems: 'center', gap: 1,
+                  px: 2, py: 1, borderRadius: 999,
+                  bgcolor: 'text.primary', color: 'background.paper',
+                }}
+              >
+                <CheckIcon fontSize="small" />
+                <Typography variant="subtitle1" component="span">{label('style', value)}</Typography>
+              </Box>
+            ))}
           </Box>
         ) : (
           <Typography variant="body2" sx={{ color: 'text.disabled' }}>Не выбран — подбираем вещи любого стиля</Typography>

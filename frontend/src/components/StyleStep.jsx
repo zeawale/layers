@@ -1,6 +1,6 @@
 import { Box, Typography } from '@mui/material'
 
-import PhotoCard from '../../components/PhotoCard.jsx'
+import PhotoCard from './PhotoCard.jsx'
 
 // Описания карточек стилей. Названия и сам список берём из GET /attributes
 export const STYLE_DESC = {
@@ -15,13 +15,20 @@ const styleRank = (value) => (STYLE_ORDER.includes(value) ? STYLE_ORDER.indexOf(
 
 export const sortStyles = (styles) => [...styles].sort((a, b) => styleRank(a.value) - styleRank(b.value))
 
-// «Какой стиль тебе ближе?» — шаг 1 онбординга и экран 4.4 в профиле
-export default function StyleStep({ styles, value, onChange }) {
+// Выбранные стили профиля — в том же порядке, что карточки
+export const sortStyleValues = (values) => [...values].sort((a, b) => styleRank(a) - styleRank(b))
+
+// Нажатие на выбранный стиль снимает его, на невыбранный — добавляет (HANDBOOK 8, «Несколько стилей»)
+export const toggleStyle = (values, value) =>
+  values.includes(value) ? values.filter((v) => v !== value) : [...values, value]
+
+// «Какой стиль тебе ближе?» — шаг 1 онбординга и экран 4.4 в профиле. values — выбранные стили, их может быть несколько
+export default function StyleStep({ styles, values, onToggle }) {
   return (
     <>
       <Typography variant="h2" sx={{ mb: 1.25 }}>Какой стиль тебе ближе?</Typography>
       <Typography variant="body2" sx={{ color: 'text.secondary', mb: 3 }}>
-        Выбери стиль, который тебе ближе. Дальше сервис будет учиться на твоих оценках.
+        Можно выбрать несколько. Дальше сервис будет учиться на твоих оценках.
       </Typography>
 
       <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5, mb: 4 }}>
@@ -33,8 +40,8 @@ export default function StyleStep({ styles, value, onChange }) {
             imagePosition="center 25%"
             title={s.label}
             subtitle={STYLE_DESC[s.value]}
-            selected={value === s.value}
-            onClick={() => onChange(s.value)}
+            selected={values.includes(s.value)}
+            onClick={() => onToggle(s.value)}
           />
         ))}
       </Box>

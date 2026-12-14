@@ -5,12 +5,12 @@ import { Alert, Box, Button } from '@mui/material'
 import { getToken } from '../api/client.js'
 import { updateMe } from '../api/users.js'
 import { LoadError, Loading } from '../components/LoadState.jsx'
+import StyleStep, { sortStyles, toggleStyle } from '../components/StyleStep.jsx'
 import useAttributes from '../hooks/useAttributes.js'
 import useCitySearch from '../hooks/useCitySearch.js'
 import CityStep from './onboarding/CityStep.jsx'
 import ColorsStep from './onboarding/ColorsStep.jsx'
 import StepHeader from './onboarding/StepHeader.jsx'
-import StyleStep, { sortStyles } from './onboarding/StyleStep.jsx'
 
 // Онбординг: стиль → цвета → город. Стиль и цвета можно пропустить, город — нет (HANDBOOK, раздел 8).
 // С главного экрана по 400 «нет города» приходят с state.step = 'city': только шаг города,
@@ -19,7 +19,7 @@ export default function Onboarding() {
   const navigate = useNavigate()
   const cityOnly = useLocation().state?.step === 'city'
   const [step, setStep] = useState(cityOnly ? 2 : 0)
-  const [style, setStyle] = useState(null)
+  const [chosenStyles, setChosenStyles] = useState([])
   const [palette, setPalette] = useState({ liked: [], disliked: [] })
   const city = useCitySearch()
   const [error, setError] = useState('')
@@ -35,7 +35,7 @@ export default function Onboarding() {
       const body = { ...city.fields }
       if (!cityOnly) {
         body.preferences = {}
-        if (style) body.preferences.style = style
+        if (chosenStyles.length) body.preferences.styles = chosenStyles
         if (palette.liked.length) body.preferences.liked_colors = palette.liked
         if (palette.disliked.length) body.preferences.disliked_colors = palette.disliked
       }
@@ -66,7 +66,9 @@ export default function Onboarding() {
 
       {(error || city.error) && <Alert severity="error" sx={{ mb: 2 }}>{error || city.error}</Alert>}
 
-      {step === 0 && attrsReady && <StyleStep styles={styles} value={style} onChange={setStyle} />}
+      {step === 0 && attrsReady && (
+        <StyleStep styles={styles} values={chosenStyles} onToggle={(v) => setChosenStyles((c) => toggleStyle(c, v))} />
+      )}
       {step === 1 && attrsReady && (
         <ColorsStep colors={colors} liked={palette.liked} disliked={palette.disliked} onChange={setPalette} />
       )}
