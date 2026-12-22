@@ -42,6 +42,11 @@ ATTRIBUTES: dict[str, list[dict]] = {
         {"value": "sport", "label": "Спортивный"},
         {"value": "casual", "label": "Повседневный"},
         {"value": "business", "label": "Деловой"},
+        {"value": "minimal", "label": "Минимализм"},
+        {"value": "street", "label": "Уличный"},
+        {"value": "romantic", "label": "Романтичный"},
+        {"value": "boho", "label": "Бохо"},
+        {"value": "vintage", "label": "Винтаж"},
     ],
     "season": [
         {"value": "summer", "label": "Лето"},
