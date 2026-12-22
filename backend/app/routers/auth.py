@@ -1,3 +1,4 @@
+import logging
 import secrets
 from datetime import datetime, timedelta, timezone
 
@@ -26,6 +27,8 @@ from app.services.security import (
     hash_reset_token,
     verify_password,
 )
+
+logger = logging.getLogger(__name__)
 
 router = APIRouter(prefix="/auth", tags=["auth"])
 
@@ -93,6 +96,13 @@ def request_password_reset(
     background: BackgroundTasks,
     db: Session = Depends(get_db),
 ) -> None:
+    # Проверяем до email: ответ один для всех адресов, а человек не ждёт письма, которого не будет
+    if not mail.can_send():
+        logger.error("Сброс пароля не работает: SMTP_HOST в .env пустой")
+        raise HTTPException(
+            status_code=status.HTTP_503_SERVICE_UNAVAILABLE,
+            detail="Почта на сервере пока не настроена, письмо не отправить",
+        )
     # Ответ всегда 204, есть такой email или нет: по ответу не узнать, кто зарегистрирован.
     # Письмо уходит в фоне, поэтому и по времени ответа этого не понять.
     user = db.scalar(select(User).where(User.email == body.email.lower()))

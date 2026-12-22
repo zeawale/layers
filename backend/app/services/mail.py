@@ -4,6 +4,7 @@ import logging
 import smtplib
 import ssl
 from email.message import EmailMessage
+from urllib.parse import urlsplit
 
 from app.config import settings
 
@@ -11,6 +12,11 @@ logger = logging.getLogger(__name__)
 
 SENDER_NAME = "Layers"
 TIMEOUT = 10
+
+
+def can_send() -> bool:
+    """Дойдёт ли письмо. В разработке (сайт на localhost) почта не нужна: ссылка из письма видна в логе."""
+    return bool(settings.smtp_host) or urlsplit(settings.frontend_url).hostname in ("localhost", "127.0.0.1")
 
 
 def send(to: str, subject: str, body: str) -> None:
