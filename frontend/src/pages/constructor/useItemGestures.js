@@ -137,6 +137,13 @@ export default function useItemGestures({ stage, figure, placed, selected, onSel
     }
   }, []) // eslint-disable-line react-hooks/exhaustive-deps
 
-  const handlers = { onPointerDown, onPointerMove, onPointerUp: release, onPointerCancel: release, onLostPointerCapture: release }
+  const handlers = {
+    onPointerDown,
+    onPointerMove,
+    onPointerUp: release,
+    onPointerCancel: release,
+    // Захват перешёл к сцене от элемента под пальцем — это не конец жеста, конец — когда его потеряла сама сцена
+    onLostPointerCapture: (event) => event.target === event.currentTarget && release(event),
+  }
   return { live, handlers, onHandleDown }
 }
