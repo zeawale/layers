@@ -22,3 +22,8 @@ torch>=2.5
 torchvision>=0.20
 open_clip_torch>=2.29
 rembg[cpu]>=2.0.60
+# Наш код считает на них цвет и вырезку сам. Через rembg не полагаемся:
+# с 2.0.94 он перестал ставить scikit-image, и распознавание падало
+numpy>=2.0
+scipy>=1.14
+scikit-image>=0.24
