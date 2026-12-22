@@ -121,10 +121,43 @@ export function accessoryPlace(name = '') {
   return ACCESSORY_PLACES.find(([, re]) => re.test(name))?.[0] ?? 'side'
 }
 
+// Насколько вещь шире тела, в точках viewBox: рукава и плечи вещи на вешалке шире плеч фигуры
+const EASE = { top: 11, dress: 9, outerwear: 16, bottom: 9 }
+// Боди заправляют в низ, а не носят поверх юбки
+const TUCKED = /боди/i
+
+// Где лежит картинка вещи на фигуре — { left, top, width, height } в координатах viewBox.
+// shape — силуэт вещи (garment.js): верх, платье и куртка садятся по ширине плеч, низ — по талии, серединой
+// по середине фигуры. Обувь и аксессуары — в свою рамку. Силуэта нет — все по рамке
+export function garmentBox(category, figure, name, shape) {
+  const slot = slotBox(category, figure, name)
+  const ratio = shape?.ratio ?? slot.width / slot.height
+  const m = measure(figure)
+  const place = (width, y, at) => ({ width, height: width / ratio, left: CX - width * shape.axis, top: y - (width / ratio) * at })
+  if (shape && ['top', 'dress', 'outerwear'].includes(category)) {
+    let width = ((m.shoulder + EASE[category]) * 2) / shape.chest
+    // Длинное не уходит под ноги, а вещь на странном фото не раздувается и не сжимается
+    const longest = (m.footY - SHOULDER_Y) / (shape.bottom - shape.shoulder)
+    width = Math.min(width, longest * ratio, VIEW_W * 1.15)
+    return place(width, SHOULDER_Y - 1, shape.shoulder)
+  }
+  if (shape && category === 'bottom') {
+    let width = ((m.waist + EASE.bottom) * 2) / shape.waist
+    const longest = (m.footY - 2 - WAIST_Y) / (shape.bottom - shape.top)
+    width = Math.min(width, longest * ratio, VIEW_W * 1.15)
+    return place(width, WAIST_Y - 5, shape.top)
+  }
+  // Рамка: картинка вписана целиком и прижата, как сказано в align
+  const width = Math.min(slot.width, slot.height * ratio)
+  const height = width / ratio
+  const top = slot.align.endsWith('bottom') ? slot.top + slot.height - height : slot.align === 'center' ? slot.top + (slot.height - height) / 2 : slot.top
+  return { width, height, left: slot.left + (slot.width - width) / 2, top }
+}
+
 // Где лежит вещь: рамка в координатах viewBox и прижатие картинки в рамке (align — CSS object-position).
 // Вещь вписывается в рамку целиком (contain): платье от плеч, брюки от талии, обувь стоит на полу.
 // Рамки щедрые: у вещи на вешалке рукава разведены
-export function slotBox(category, figure, name) {
+function slotBox(category, figure, name) {
   const m = measure(figure)
   const box = (halfW, top, bottom, align = 'center top', cx = CX) => ({ left: cx - halfW, top, width: halfW * 2, height: bottom - top, align })
   switch (category) {
@@ -158,5 +191,9 @@ export function slotBox(category, figure, name) {
   }
 }
 
-// Порядок слоёв по умолчанию, снизу вверх: обувь под брюками не видна, куртка поверх всего
-export const LAYER_ORDER = ['footwear', 'bottom', 'dress', 'top', 'outerwear', 'accessory']
+// Порядок слоёв по умолчанию, снизу вверх: обувь под брюками не видна, куртка поверх всего, боди под низом
+const LAYER_ORDER = ['footwear', 'bottom', 'dress', 'top', 'outerwear', 'accessory']
+export function layerRank({ category, name = '' }) {
+  if (category === 'top' && TUCKED.test(name)) return LAYER_ORDER.indexOf('bottom') - 0.5
+  return LAYER_ORDER.includes(category) ? LAYER_ORDER.indexOf(category) : LAYER_ORDER.length
+}

@@ -21,10 +21,10 @@ export const shiftsById = (shifts = []) =>
 export const placeChanged = (p) => Boolean(p && (p.dx || p.dy || p.scale !== 1 || p.rotate || p.half != null))
 
 // Половинка (HANDBOOK 8): человек решил сам (half — true или false) — так и рисуем. Не решал — куртка
-// поверх верха или платья лежит левой половиной, если её не сдвигали. items — снизу вверх
+// поверх верха или платья лежит левой половиной. items — снизу вверх
 const UNDER_COAT = ['top', 'dress']
 export function showHalf(items, index) {
   const item = items[index]
   if (item.half != null) return item.half
-  return item.category === 'outerwear' && !item.dx && !item.dy && items.slice(0, index).some((i) => UNDER_COAT.includes(i.category))
+  return item.category === 'outerwear' && items.slice(0, index).some((i) => UNDER_COAT.includes(i.category))
 }

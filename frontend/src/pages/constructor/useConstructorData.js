@@ -3,8 +3,9 @@ import { useEffect, useState } from 'react'
 import { listItems } from '../../api/items.js'
 import { getLook } from '../../api/looks.js'
 import { getMe } from '../../api/users.js'
-import { DEFAULT_FIGURE } from '../../components/figure/FigureView.jsx'
 import { onFigure } from '../../components/figure/figureItems.js'
+import { DEFAULT_FIGURE } from '../../components/figure/options.js'
+import { layerRank } from '../../components/figure/shapes.js'
 
 // Данные конструктора: вещи без фона, фигура из профиля и «мой комплект», если открыли его.
 // onStart(вещи, сдвиги) — с чего начать: вещи комплекта со сдвигами или переданные id (комплект дня), снизу вверх
@@ -25,8 +26,11 @@ export default function useConstructorData(lookId, startIds, onStart) {
         setWardrobe(usable)
         setFigure({ ...DEFAULT_FIGURE, ...me.figure })
         setLook(found)
-        const start = found ? found.items : (startIds ?? []).map((id) => usable.find((i) => i.id === id))
-        onStart(start.filter((item) => item && onFigure(item)), found?.shifts ?? [])
+        // «Мой комплект» — в порядке слоёв, который выбрал человек, комплект дня — в обычном
+        const start = found
+          ? found.items.filter(onFigure)
+          : usable.filter((item) => startIds?.includes(item.id)).sort((a, b) => layerRank(a) - layerRank(b))
+        onStart(start, found?.shifts ?? [])
       })
       .catch((err) => active && setError(err.message))
     return () => { active = false }

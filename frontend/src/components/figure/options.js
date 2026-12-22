@@ -37,3 +37,6 @@ export const HAIR_COLOR_OPTIONS = [
   { value: 'pink', label: 'Розовый' },
   { value: 'blue', label: 'Синий' },
 ]
+
+// Фигура по умолчанию — пока человек не настроил свою (API.md, «Фигура»)
+export const DEFAULT_FIGURE = { body: 'female', size: 'm', legs: 'normal', hair: 'bob', hair_color: 'brown' }
