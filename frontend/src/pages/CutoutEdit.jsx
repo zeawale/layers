@@ -1,17 +1,20 @@
 import { useEffect, useState } from 'react'
 import { Navigate, useNavigate, useParams } from 'react-router-dom'
 import { Alert, Box, Button, Typography } from '@mui/material'
+import { alpha } from '@mui/material/styles'
+import AutoFixHighOutlined from '@mui/icons-material/AutoFixHighOutlined'
 
 import { getToken } from '../api/client.js'
 import { getItem } from '../api/items.js'
-import { itemPhotoUrl, loadPhotoPixels, saveCutout } from '../api/photos.js'
+import { autoCutout, itemPhotoUrl, loadPhotoPixels, saveCutout } from '../api/photos.js'
 import LeaveFormDialog from '../components/LeaveFormDialog.jsx'
 import { LoadError, Loading } from '../components/LoadState.jsx'
 import ScreenHeader from '../components/ScreenHeader.jsx'
 import EraserTools from './cutout/EraserTools.jsx'
 import useEraser from './cutout/useEraser.js'
 
-// Подчистить фон вручную (HANDBOOK 8): ластиком по вещи без фона, а если модель вещь потеряла — по фото.
+// Подчистить фон (HANDBOOK 8): кнопкой — сервис вырежет вещь заново — или ластиком по вещи без фона,
+// а если модель вещь потеряла — по фото.
 // Сохраняем PNG с холста, бэк обрезает поля и меняет cutout_url (API.md, PUT /photos/{id}/cutout)
 export default function CutoutEdit() {
   const { id } = useParams()
@@ -22,6 +25,7 @@ export default function CutoutEdit() {
   const [attempt, setAttempt] = useState(0)
   const [saving, setSaving] = useState(false)
   const [saveError, setSaveError] = useState('')
+  const [cutting, setCutting] = useState(false)
   const [leaving, setLeaving] = useState(false)
   const eraser = useEraser(pixels)
 
@@ -37,6 +41,19 @@ export default function CutoutEdit() {
 
   const toItem = (state) => navigate(`/wardrobe/${id}`, { replace: true, state })
   const back = () => (eraser.changed && !saving ? setLeaving(true) : toItem())
+
+  // Секунд 10: модель вырезает вещь из исходного фото. На бэке ничего не меняется, пока не нажмут «Сохранить»
+  async function cut() {
+    setCutting(true)
+    setSaveError('')
+    try {
+      eraser.replace(await autoCutout(item.photo.id))
+    } catch (err) {
+      setSaveError(err.message)
+    } finally {
+      setCutting(false)
+    }
+  }
 
   async function save() {
     setSaving(true)
@@ -62,7 +79,7 @@ export default function CutoutEdit() {
       {item?.photo && (
         <>
           <Typography variant="body2" sx={{ color: 'text.secondary', mb: 1.5 }}>
-            Проведи пальцем по остаткам фона. «Вернуть» — если стёрла лишнее.
+            Сервис уберёт фон сам. Что осталось — сотри пальцем, лишнее верни кнопкой «Вернуть».
           </Typography>
           <Box
             sx={(t) => ({
@@ -77,9 +94,18 @@ export default function CutoutEdit() {
               component="canvas"
               ref={eraser.canvas}
               {...eraser.handlers}
-              sx={{ display: pixels ? 'block' : 'none', maxWidth: '100%', maxHeight: '52dvh', touchAction: 'none', cursor: 'crosshair' }}
+              sx={{ display: pixels ? 'block' : 'none', maxWidth: '100%', maxHeight: '46dvh', touchAction: 'none', cursor: 'crosshair', pointerEvents: cutting ? 'none' : 'auto' }}
             />
+            {cutting && (
+              <Box sx={(t) => ({ position: 'absolute', inset: 0, display: 'grid', placeContent: 'center', bgcolor: alpha(t.palette.background.paper, 0.8) })}>
+                <Loading />
+                <Typography variant="body2" role="status">Убираем фон, секунд 10…</Typography>
+              </Box>
+            )}
           </Box>
+          <Button variant="outlined" startIcon={<AutoFixHighOutlined />} disabled={!pixels || cutting || saving} onClick={cut} sx={{ mb: 1.5 }}>
+            Убрать фон автоматически
+          </Button>
           <EraserTools
             mode={eraser.mode}
             onMode={eraser.setMode}
@@ -90,7 +116,7 @@ export default function CutoutEdit() {
           />
           {saveError && <Alert severity="error" sx={{ mt: 2 }}>{saveError}</Alert>}
           <Box sx={{ flex: 1, minHeight: 16 }} />
-          <Button variant="contained" size="large" disabled={!eraser.changed || saving} onClick={save}>
+          <Button variant="contained" size="large" disabled={!eraser.changed || saving || cutting} onClick={save}>
             {saving ? 'Сохраняем…' : 'Сохранить'}
           </Button>
         </>

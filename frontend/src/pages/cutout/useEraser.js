@@ -6,7 +6,7 @@ const MAX_SIDE = 2048
 
 // Ластик фона на холсте. pixels — ImageData вещи (вещь без фона или фото, если модель вещь потеряла).
 // mode 'erase' стирает, 'restore' возвращает исходные пиксели под кистью. size — диаметр кисти в точках экрана.
-// Каждый мазок можно отменить; changed — есть что сохранять
+// Каждый мазок и replace можно отменить; changed — есть что сохранять
 export default function useEraser(pixels) {
   const canvas = useRef(null)
   const original = useRef(null)
@@ -15,8 +15,8 @@ export default function useEraser(pixels) {
   const [mode, setMode] = useState('erase')
   const [size, setSize] = useState(28)
 
-  useEffect(() => {
-    if (!pixels || !canvas.current) return
+  // Картинка на холст, её копия — для «Вернуть»
+  function draw(pixels) {
     const k = Math.min(1, MAX_SIDE / Math.max(pixels.width, pixels.height))
     const source = document.createElement('canvas')
     source.width = pixels.width
@@ -27,14 +27,31 @@ export default function useEraser(pixels) {
     c.height = Math.round(pixels.height * k)
     const ctx = c.getContext('2d')
     ctx.drawImage(source, 0, 0, c.width, c.height)
-    // Копия исходника для «Вернуть»
     const keep = document.createElement('canvas')
     keep.width = c.width
     keep.height = c.height
     keep.getContext('2d').drawImage(c, 0, 0)
     original.current = keep
+  }
+
+  useEffect(() => {
+    if (!pixels || !canvas.current) return
+    draw(pixels)
     setUndo([])
   }, [pixels])
+
+  // Что было до шага: и холст, и исходник — после replace они другого размера
+  function remember() {
+    const c = canvas.current
+    const step = { image: c.getContext('2d').getImageData(0, 0, c.width, c.height), original: original.current }
+    setUndo((list) => [...list.slice(-(UNDO_MAX - 1)), step])
+  }
+
+  // Другая картинка вместо этой — вещь вырезали заново. Шаг отменяется, как мазок
+  function replace(next) {
+    remember()
+    draw(next)
+  }
 
   // Кружок кисти в точке (x, y) холста
   function stamp(x, y, r) {
@@ -62,9 +79,7 @@ export default function useEraser(pixels) {
   const handlers = {
     onPointerDown(event) {
       event.currentTarget.setPointerCapture(event.pointerId)
-      const c = canvas.current
-      const snapshot = c.getContext('2d').getImageData(0, 0, c.width, c.height)
-      setUndo((list) => [...list.slice(-(UNDO_MAX - 1)), snapshot])
+      remember()
       const p = point(event)
       stamp(p.x, p.y, p.r)
       stroke.current = p
@@ -83,13 +98,17 @@ export default function useEraser(pixels) {
   }
 
   function undoLast() {
-    const snapshot = undo[undo.length - 1]
-    if (!snapshot) return
-    canvas.current.getContext('2d').putImageData(snapshot, 0, 0)
+    const step = undo[undo.length - 1]
+    if (!step) return
+    const c = canvas.current
+    c.width = step.image.width
+    c.height = step.image.height
+    c.getContext('2d').putImageData(step.image, 0, 0)
+    original.current = step.original
     setUndo((list) => list.slice(0, -1))
   }
 
   const toBlob = () => new Promise((resolve) => canvas.current.toBlob(resolve, 'image/png'))
 
-  return { canvas, handlers, mode, setMode, size, setSize, undoLast, canUndo: undo.length > 0, changed: undo.length > 0, toBlob }
+  return { canvas, handlers, mode, setMode, size, setSize, replace, undoLast, canUndo: undo.length > 0, changed: undo.length > 0, toBlob }
 }
