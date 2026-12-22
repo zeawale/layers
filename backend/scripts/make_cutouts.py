@@ -5,10 +5,9 @@
 
     docker compose exec -T backend python scripts/make_cutouts.py
 
---model birefnet-general-lite вырезает чище, особенно тёмные вещи на тёмной
-двери, но на одно фото берёт около 7 ГБ памяти и 10 с (HANDBOOK, 8). Поэтому
-бэк на нём не работает, а гардероб для показа можно разово перевырезать, когда
-памяти хватает: модель rembg скачает сама (220 МБ), --redo перевырежет все фото.
+--redo перевырежет и те, что уже вырезаны: например, старой моделью. Вещи,
+подчищенные ластиком, он тоже вырежет заново. Меньше 4 ГБ свободной памяти —
+скрипт, как и бэк, возьмёт модель погрубее (CUTOUT_MODEL, HANDBOOK 8).
 """
 
 import argparse
@@ -22,20 +21,17 @@ from sqlalchemy import select  # noqa: E402
 
 from app.database import SessionLocal  # noqa: E402
 from app.models import Item, Photo  # noqa: E402
-from app.services import recognition  # noqa: E402
-from app.services.cutout import save_cutout  # noqa: E402
+from app.services.cutout import remove_background, save_cutout  # noqa: E402
 
 
 def main() -> int:
     parser = argparse.ArgumentParser(description="Вещи без фона для уже загруженных фото")
-    parser.add_argument("--model", help="модель rembg вместо той, что у бэка (u2net)")
+    parser.add_argument("--model", help="модель rembg вместо той, что у бэка")
     parser.add_argument("--redo", action="store_true", help="вырезать заново и уже вырезанные")
     args = parser.parse_args()
     sys.stdout.reconfigure(encoding="utf-8")
 
-    remove_background = recognition.remove_background
-    if args.model:
-        remove_background = other_model(args.model)
+    cut = other_model(args.model) if args.model else remove_background
     with SessionLocal() as db:
         # Только фото вещей: фото профиля вырезать незачем
         query = select(Photo.id).join(Item, Item.photo_id == Photo.id).order_by(Photo.id)
@@ -47,7 +43,7 @@ def main() -> int:
     started = time.time()
     for number, photo_id in enumerate(ids, start=1):
         try:
-            if not save_cutout(photo_id, remove_background=remove_background, redo=args.redo):
+            if not save_cutout(photo_id, remove_background=cut, redo=args.redo):
                 lost += 1
         except Exception as error:
             failed += 1

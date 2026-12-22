@@ -26,7 +26,9 @@ PHOTOS_DIR = "photos"
 
 MAX_UPLOAD_BYTES = 10 * 1024 * 1024
 MAX_SIDE = 1024
-ALLOWED_FORMATS = {"JPEG", "PNG", "WEBP", "HEIF"}
+# MPO — JPEG с несколькими кадрами внутри: так iPhone отдаёт Live Photo, портрет и HDR.
+# Берём первый кадр, он и есть само фото
+ALLOWED_FORMATS = {"JPEG", "MPO", "PNG", "WEBP", "HEIF"}
 JPEG_QUALITY = 85
 
 ORPHAN_TTL = timedelta(days=1)
@@ -45,11 +47,14 @@ def to_jpeg(data: bytes) -> bytes:
     try:
         image = Image.open(BytesIO(data))
         if image.format not in ALLOWED_FORMATS:
+            logger.warning("Фото не принято: формат %s", image.format)
             raise UnsupportedPhoto
         image.load()
     except Image.DecompressionBombError:
         raise PhotoTooLarge
-    except (UnidentifiedImageError, OSError, SyntaxError, ValueError):
+    except (UnidentifiedImageError, OSError, SyntaxError, ValueError) as error:
+        # Содержимое файла в лог не пишем — только его начало: по нему виден настоящий формат
+        logger.warning("Фото не принято: %s, начало файла %s", error, data[:12].hex())
         raise UnsupportedPhoto
 
     # Телефон пишет поворот в EXIF, а не в пиксели: без этого фото ляжет на бок

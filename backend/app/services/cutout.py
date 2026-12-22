@@ -1,26 +1,38 @@
 """Вещь без фона: PNG с прозрачным фоном, обрезанный по краям вещи (API.md, Photo).
 
 Фронт кладёт её целиком на белую плитку, а конструктор — на силуэт. Вырезает
-та же u2net, что убирает фон при распознавании цвета: BiRefNet вырезает чище,
-но на одно фото берёт около 7 ГБ памяти и в Docker не помещается (HANDBOOK, 8).
+BiRefNet с входом 512 px: 6 секунд и до 4 ГБ памяти на фото, зато не теряет
+рукава и просветы. Мало памяти или CUTOUT_MODEL=u2net — вырезает u2net,
+та же, что убирает фон при распознавании цвета (HANDBOOK, 8).
 """
 
 import io
 import logging
 import secrets
+import threading
 from collections.abc import Callable
-from pathlib import PurePosixPath
+from pathlib import Path, PurePosixPath
 
 import numpy as np
 from PIL import Image, UnidentifiedImageError
 from sqlalchemy import update
 
+from app.config import settings
 from app.database import SessionLocal
 from app.models import Photo
 from app.services import recognition
 from app.services.photos import MEDIA_DIR
 
 logger = logging.getLogger(__name__)
+
+BIREFNET_FILE = recognition.MODELS_DIR / "birefnet" / "birefnet_512_fp16.onnx"
+BIREFNET_SIDE = 512
+# Сколько свободной памяти нужно BiRefNet на одно фото, ГБ: с загрузкой модели и когда она уже в памяти.
+# Меньше — вырезаем u2net: грубее, зато бэк не упадёт
+MEMORY_FIRST_GB = 4.0
+MEMORY_NEXT_GB = 3.2
+# Края: прозрачнее первого — фон, плотнее второго — вещь. Между ними — мягкий край без ореола от фона
+EDGE_LOW, EDGE_HIGH = 0.3, 0.8
 
 # Пиксели прозрачнее этого — фон
 ALPHA_EDGE = 128
@@ -31,6 +43,59 @@ THIN_PART = 0.012
 PADDING = 0.03
 # Меньше этой доли кадра — модель не нашла вещь, оставляем обычное фото
 MIN_AREA = 0.02
+
+
+# Вырезаем по одному фото: два сразу — двойная память
+_lock = threading.RLock()
+_birefnet = None
+
+
+def remove_background(image: Image.Image) -> Image.Image:
+    """Вещь без фона во весь кадр, ещё не обрезанная."""
+    with _lock:
+        if settings.cutout_model == "birefnet" and BIREFNET_FILE.exists() and _enough_memory():
+            return _with_birefnet(image)
+    return recognition.remove_background(image)
+
+
+def cut_out(image: Image.Image) -> Image.Image | None:
+    """Вещь без фона, обрезанная по краям. None — вещи на фото не нашли."""
+    return clean(remove_background(image.convert("RGB")))
+
+
+def _enough_memory() -> bool:
+    need = MEMORY_FIRST_GB if _birefnet is None else MEMORY_NEXT_GB
+    try:
+        lines = Path("/proc/meminfo").read_text().splitlines()
+        free = int(next(line for line in lines if line.startswith("MemAvailable")).split()[1]) / 1024**2
+    except (OSError, StopIteration):
+        return True  # не Linux — памяти столько, сколько у компьютера
+    if free < need:
+        logger.warning("Для BiRefNet мало памяти: свободно %.1f ГБ из %.1f, вырезаем u2net", free, need)
+    return free >= need
+
+
+def _with_birefnet(image: Image.Image) -> Image.Image:
+    global _birefnet
+    import onnxruntime
+
+    if _birefnet is None:
+        options = onnxruntime.SessionOptions()
+        # Без арены память после каждого фото возвращается
+        options.enable_cpu_mem_arena = False
+        _birefnet = onnxruntime.InferenceSession(str(BIREFNET_FILE), options, providers=["CPUExecutionProvider"])
+    side = (BIREFNET_SIDE, BIREFNET_SIDE)
+    pixels = np.asarray(image.resize(side, Image.Resampling.LANCZOS), dtype=np.float32) / 255
+    # Средние и разброс ImageNet — на них модель училась
+    pixels = (pixels - np.float32([0.485, 0.456, 0.406])) / np.float32([0.229, 0.224, 0.225])
+    name = _birefnet.get_inputs()[0].name
+    logits = _birefnet.run(None, {name: pixels.transpose(2, 0, 1)[None]})[-1].astype(np.float32).squeeze()
+    mask = 1 / (1 + np.exp(-logits))
+    mask = np.clip((mask - EDGE_LOW) / (EDGE_HIGH - EDGE_LOW), 0, 1)
+    alpha = Image.fromarray((mask * 255).astype(np.uint8)).resize(image.size, Image.Resampling.BICUBIC)
+    result = image.convert("RGBA")
+    result.putalpha(alpha)
+    return result
 
 
 def clean(cutout: Image.Image) -> Image.Image | None:
@@ -115,30 +180,33 @@ def save_manual(photo_id: int, data: bytes) -> None:
 
 def save_cutout(
     photo_id: int,
-    cutout: Image.Image | None = None,
-    remove_background: Callable[[Image.Image], Image.Image] = recognition.remove_background,
+    remove_background: Callable[[Image.Image], Image.Image] = remove_background,
     redo: bool = False,
 ) -> bool:
     """Вырезает вещь и запоминает путь в photos.cutout_path. True — вырезанная вещь есть.
 
-    cutout — фото без фона, если его уже сделало распознавание; нет — убираем фон сами.
     Уже вырезанную вещь не трогаем; redo — вырезать заново (scripts/make_cutouts.py).
     """
+    # Распознавание и сохранение вещи просят вырезать одно фото почти сразу друг за другом:
+    # второй дождётся первого и увидит готовое
+    with _lock:
+        return _save_cutout(photo_id, remove_background, redo)
+
+
+def _save_cutout(photo_id: int, remove_background: Callable[[Image.Image], Image.Image], redo: bool) -> bool:
     with SessionLocal() as db:
         photo = db.get(Photo, photo_id)
         if photo is None or (photo.cutout_path is not None and not redo):
             return photo is not None
-        # У каждой попытки свой файл: распознавание и сохранение вещи вырезают одно фото
-        # параллельно, и проигравшая попытка удаляет только своё
+        # У каждой попытки свой файл: пока вырезаем, человек может сохранить свою вырезку,
+        # и лишняя попытка удалит только своё
         original = PurePosixPath(photo.path)
         path = str(original.with_name(f"{original.stem}-{secrets.token_urlsafe(6)}.png"))
         previous = photo.cutout_path
         source = MEDIA_DIR / photo.path
 
-    if cutout is None:
-        with Image.open(source) as image:
-            cutout = remove_background(image.convert("RGB"))
-    cutout = clean(cutout)
+    with Image.open(source) as image:
+        cutout = clean(remove_background(image.convert("RGB")))
     if cutout is None:
         # Заново не вышло — прежняя вырезанная вещь остаётся
         return False
@@ -160,9 +228,9 @@ def save_cutout(
     return bool(saved)
 
 
-def save_cutout_quietly(photo_id: int, cutout: Image.Image | None = None) -> None:
+def save_cutout_quietly(photo_id: int) -> None:
     """Для фоновой задачи: вещь уже сохранена, ошибка вырезания её не отменяет — останется обычное фото."""
     try:
-        save_cutout(photo_id, cutout)
+        save_cutout(photo_id)
     except Exception:
         logger.exception("Не удалось вырезать вещь с фото %s", photo_id)
