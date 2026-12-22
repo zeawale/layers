@@ -7,7 +7,7 @@ import ProfileCard from './ProfileCard.jsx'
 import StatTile from './StatTile.jsx'
 
 // Комплекты с «Нравится» — сердце, как на кнопке «Нравится» на главном (2.0), вместо подписи
-const LIKE_ICON = <FavoriteIcon titleAccess="с «Нравится»" sx={{ width: 28, height: 28, color: 'secondary.main' }} />
+const LIKE_ICON = <FavoriteIcon titleAccess="с «Нравится»" sx={{ width: 20, height: 20, color: 'secondary.main' }} />
 
 // Ряд счётчиков 4.2. Пока грузятся — три плитки со скелетоном, не загрузились — строка той же высоты
 // с «Повторить»: счётчики не главное на экране, большой LoadError с красной плашкой здесь лишний

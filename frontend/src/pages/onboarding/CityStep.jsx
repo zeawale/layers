@@ -5,12 +5,15 @@ import SearchIcon from '@mui/icons-material/Search'
 import FormField from '../../components/FormField.jsx'
 import Panel from '../../components/Panel.jsx'
 
+const FAILED = { color: 'error.main', circle: 'tint.secondary', icon: 'error.main' }
 // Строка «Определить автоматически» в каждом состоянии (макеты 1.6, 1.6.1–1.6.3)
 const GEO = {
   idle: { text: 'Определить автоматически', color: 'locate.icon', circle: 'locate.circle', icon: 'locate.icon' },
   locating: { text: 'Определяем город…', color: 'text.secondary', circle: 'locate.circle', icon: 'locate.icon' },
   located: { text: 'Город определён автоматически', color: 'primary.main', circle: 'locate.circle', icon: 'locate.icon' },
-  failed: { text: 'Не удалось определить город — введи вручную', color: 'error.main', circle: 'tint.secondary', icon: 'error.main' },
+  failed: { ...FAILED, text: 'Не удалось определить город — введи вручную' },
+  denied: { ...FAILED, text: 'Геопозиция закрыта: разреши её этому сайту в настройках браузера или введи город вручную' },
+  insecure: { ...FAILED, text: 'По этому адресу браузер не даёт геопозицию, нужен https. Введи город вручную' },
 }
 
 // «Где ты живёшь?» — шаг 3 онбординга (1.6) и экран 4.3 в профиле. Подсказки ищет useCitySearch, сюда приходит список;
