@@ -26,6 +26,8 @@ export default function useMouseScroll() {
     }
     function onMove(event) {
       if (!drag) return
+      // Отпускание могло потеряться (окно сменили с зажатой кнопкой): кнопка уже не нажата — жест кончился
+      if (!(event.buttons & 1)) return onUp()
       const dx = event.clientX - drag.x
       // Дрогнувшая при нажатии мышь — ещё нажатие на вещь, а не перетаскивание
       if (!drag.moved && Math.abs(dx) < 6) return
