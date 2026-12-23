@@ -32,7 +32,7 @@ export default function Constructor() {
   const lookId = params.get('look')
   const { attrs, label, error: attrsError, retry: retryAttrs } = useAttributes()
 
-  const { layers, setLayers, toggle, move, remove, shuffle } = useOutfitLayers()
+  const { layers, setLayers, toggle, move, remove, raise, shuffle } = useOutfitLayers()
   // Как вещи лежат на фигуре — сохраняется в «Мои комплекты» и в комплект дня
   const placement = usePlacement(layers)
   const start = (items, saved) => { setLayers(items); placement.reset(saved) }
@@ -111,6 +111,7 @@ export default function Constructor() {
             figure={figure}
             items={placement.items}
             onPlace={placement.place}
+            onRaise={raise}
             onRemove={remove}
             showBody={showBody}
             showHair={showHair}

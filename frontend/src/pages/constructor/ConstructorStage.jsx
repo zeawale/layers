@@ -15,8 +15,8 @@ import useItemGestures from './useItemGestures.js'
 // Сцена конструктора: фигура с вещами в своей рамке, справа «Слои», «Фигура» (причёска и тело) и «Случайно»,
 // снизу кнопки выбранной вещи. Растянутая вещь обрезается по рамке и не закрывает подписи и кнопки.
 // items — вещи для FigureView (figureItems.js); onPlace(id, { dx, dy, scale, rotate, half }) — вещь изменили,
-// onRemove(id) — сняли
-export default function ConstructorStage({ figure, items, onPlace, onRemove, showBody, showHair, onLayers, onFigure, onShuffle }) {
+// onRaise(id) — вещь двигают, растягивают или крутят: она встаёт поверх остальных, onRemove(id) — сняли
+export default function ConstructorStage({ figure, items, onPlace, onRaise, onRemove, showBody, showHair, onLayers, onFigure, onShuffle }) {
   const stage = useRef(null)
   const box = useRef(null)
   const [chosen, setChosen] = useState(null)
@@ -24,7 +24,7 @@ export default function ConstructorStage({ figure, items, onPlace, onRemove, sho
   const selected = items.some((item) => item.id === chosen) ? chosen : null
 
   const { live, handlers, onHandleDown } = useItemGestures({
-    stage, figure: box, placed: usePlaced(figure, items), selected, onSelect: setChosen, onChange: onPlace,
+    stage, figure: box, placed: usePlaced(figure, items), selected, onSelect: setChosen, onRaise, onChange: onPlace,
   })
   // Вещь, которую держат пальцами, — на том месте, где она сейчас под пальцами
   const shown = live ? items.map((item) => (item.id === live.id ? { ...item, ...live } : item)) : items
@@ -65,7 +65,7 @@ export default function ConstructorStage({ figure, items, onPlace, onRemove, sho
         empty={items.length === 0}
         half={current?.half}
         changed={placeChanged(current?.item)}
-        onNudge={(step) => onPlace(selected, nudge(current, size.figure, step))}
+        onNudge={(step) => { onRaise(selected); onPlace(selected, nudge(current, size.figure, step)) }}
         onHalf={() => onPlace(selected, { half: !current.half })}
         onReset={() => onPlace(selected, PLACE_DEFAULT)}
         onRemove={() => onRemove(selected)}
