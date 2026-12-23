@@ -3,7 +3,7 @@ from typing import Literal
 from zoneinfo import ZoneInfo
 
 from fastapi import APIRouter, Depends, HTTPException, Query, status
-from sqlalchemy import func, select
+from sqlalchemy import func, select, update
 from sqlalchemy.orm import Session
 
 from app import engine
@@ -11,7 +11,7 @@ from app.config import settings
 from app.database import get_db
 from app.dependencies import get_current_user
 from app.models import Item, Outfit, OutfitItem, User, WeatherRecord
-from app.routers.looks import own_items
+from app.routers.looks import own_items, placement
 from app.schemas.look import CustomOutfitIn
 from app.schemas.outfit import FeedbackIn, HistoryOut, OutfitDayOut, OutfitOut
 from app.services import partners, weather
@@ -107,21 +107,30 @@ def wear_custom(
         if worn:
             mark_worn(same)
     else:
-        db.add(
-            Outfit(
-                user_id=user.id,
-                date=record.date,
-                variant=max((variant.variant for variant in variants), default=0) + 1,
-                selected=True,
-                custom=True,
-                weather_record_id=record.id,
-                explanation=CUSTOM_EXPLANATION,
-                missing=[],
-                items=list(items.values()),
-                worn=worn,
-                feedback_at=func.now() if worn else None,
-            )
+        same = Outfit(
+            user_id=user.id,
+            date=record.date,
+            variant=max((variant.variant for variant in variants), default=0) + 1,
+            selected=True,
+            custom=True,
+            weather_record_id=record.id,
+            explanation=CUSTOM_EXPLANATION,
+            missing=[],
+            items=list(items.values()),
+            worn=worn,
+            feedback_at=func.now() if worn else None,
         )
+        db.add(same)
+        # Строки outfit_items появляются в базе: дальше пишем в них слой и положение
+        db.flush()
+    # Вещи лежат так, как человек видел их в конструкторе, — и у нового варианта, и у найденного (API.md)
+    db.execute(
+        update(OutfitItem),
+        [
+            {"outfit_id": same.id, "item_id": item_id, **fields}
+            for item_id, fields in placement(body.item_ids, body.shifts).items()
+        ],
+    )
     db.commit()
     return day_out(db, user, day_variants(db, user, record.date))
 

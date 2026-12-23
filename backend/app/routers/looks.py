@@ -80,24 +80,26 @@ def own_items(db: Session, user: User, item_ids: list[int]) -> dict[int, Item]:
     return items
 
 
-def layers(db: Session, user: User, item_ids: list[int], shifts: list[Shift]) -> list[LookItem]:
-    items = own_items(db, user, item_ids)
+def placement(item_ids: list[int], shifts: list[Shift]) -> dict[int, dict]:
+    """Слой и положение каждой вещи — поля look_items и outfit_items. item_ids — снизу вверх."""
     placed = {shift.item_id: shift for shift in shifts}
-    layers = []
+    fields = {}
     for position, item_id in enumerate(item_ids):
         shift = placed.get(item_id) or Shift(item_id=item_id)
-        layers.append(
-            LookItem(
-                item=items[item_id],
-                position=position,
-                dx=shift.dx,
-                dy=shift.dy,
-                scale=shift.scale,
-                rotate=shift.rotate,
-                half=shift.half,
-            )
-        )
-    return layers
+        fields[item_id] = {
+            "position": position,
+            "dx": shift.dx,
+            "dy": shift.dy,
+            "scale": shift.scale,
+            "rotate": shift.rotate,
+            "half": shift.half,
+        }
+    return fields
+
+
+def layers(db: Session, user: User, item_ids: list[int], shifts: list[Shift]) -> list[LookItem]:
+    items = own_items(db, user, item_ids)
+    return [LookItem(item=items[item_id], **fields) for item_id, fields in placement(item_ids, shifts).items()]
 
 
 def get_own_look(db: Session, user: User, look_id: int) -> Look:
