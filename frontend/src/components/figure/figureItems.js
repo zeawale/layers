@@ -1,4 +1,5 @@
 import { itemPhotoUrl } from '../../api/photos.js'
+import { layerRank } from './shapes.js'
 
 // На фигуру встают только вещи без фона (cutout_url): фото с фоном закрыло бы фигуру прямоугольником.
 // Остальные показываем маленькими плитками рядом (HANDBOOK 8, «Комплект дня на фигуре»)
@@ -13,7 +14,13 @@ export const toFigureItem = (item, place) => ({
   id: item.id, name: item.name, category: item.category, src: itemPhotoUrl(item.photo), ...PLACE_DEFAULT, ...place,
 })
 
-// Положение вещей из ответа бэка (Look.shifts) — по id вещи
+// Вещи снизу вверх. layers — id вещей в порядке слоёв, как их сложили в конструкторе (API.md, Outfit, layers);
+// пусто — в обычном порядке: вариант движка
+export const inLayers = (items, layers = []) => [...items].sort(layers.length
+  ? (a, b) => layers.indexOf(a.id) - layers.indexOf(b.id)
+  : (a, b) => layerRank(a) - layerRank(b))
+
+// Положение вещей из ответа бэка (Look.shifts, Outfit.shifts) — по id вещи
 export const shiftsById = (shifts = []) =>
   Object.fromEntries(shifts.map(({ item_id: id, ...place }) => [id, { ...PLACE_DEFAULT, ...place }]))
 

@@ -23,7 +23,7 @@ import usePlacement from './constructor/usePlacement.js'
 
 // Конструктор комплектов (HANDBOOK 8): вещи без фона поверх фигуры, слои, случайный комплект,
 // причёска и фигура. /constructor — с пустой фигуры, ?look=id — «мой комплект»,
-// state.itemIds — вещи комплекта дня («Изменить» на главном)
+// state — комплект дня: itemIds, layers, shifts («Изменить» на главном)
 export default function Constructor() {
   const navigate = useNavigate()
   const goBack = useGoBack('/looks')
@@ -33,10 +33,10 @@ export default function Constructor() {
   const { attrs, label, error: attrsError, retry: retryAttrs } = useAttributes()
 
   const { layers, setLayers, toggle, move, remove, shuffle } = useOutfitLayers()
-  // Как вещи лежат на фигуре — сохраняется в «Мои комплекты»
+  // Как вещи лежат на фигуре — сохраняется в «Мои комплекты» и в комплект дня
   const placement = usePlacement(layers)
   const start = (items, saved) => { setLayers(items); placement.reset(saved) }
-  const { wardrobe, figure, setFigure, look, setLook, error, retry: retryData } = useConstructorData(lookId, state?.itemIds, start)
+  const { wardrobe, figure, setFigure, look, setLook, error, retry: retryData } = useConstructorData(lookId, state, start)
   const [category, setCategory] = useState(null)
   const [sheet, setSheet] = useState(null) // 'layers' | 'figure' | null
   const [showBody, setShowBody] = useState(true)
@@ -85,7 +85,7 @@ export default function Constructor() {
   })
 
   const wear = () => act(async () => {
-    await wearCustom(itemIds)
+    await wearCustom({ itemIds, shifts: placement.changed })
     navigate('/today', { state: { notice: 'Свой комплект — на сегодня' } })
   })
 

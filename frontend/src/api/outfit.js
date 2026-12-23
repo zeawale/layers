@@ -34,7 +34,8 @@ export function sendFeedback(id, changes) {
 }
 
 // «Надеть сегодня» в конструкторе: свой комплект становится выбранным вариантом дня (custom: true).
+// itemIds — в порядке слоёв, снизу вверх, shifts — как у «Моих комплектов»: на главном вещи лежат как в конструкторе.
 // Лимит вариантов не тратит; тот же набор второй раз не копируется. Ответ — OutfitDay
-export function wearCustom(itemIds) {
-  return api('/outfit/today/custom', { method: 'POST', body: JSON.stringify({ item_ids: itemIds }) })
+export function wearCustom({ itemIds, shifts = [] }) {
+  return api('/outfit/today/custom', { method: 'POST', body: JSON.stringify({ item_ids: itemIds, shifts }) })
 }
