@@ -53,6 +53,9 @@ export function measure({ body = 'female', size = 'm', legs = 'normal' } = {}) {
     chest: b.chest * k,
     waist: b.waist * k,
     hip: b.hip * k,
+    // Ноги расставлены — на столько стопа отставлена от середины: брюки на фото лежат штанинами врозь,
+    // и между ними были видны обе ноги (HANDBOOK 8, «Ноги фигуры шире»)
+    stance: b.hip * k * 0.37,
     crotchY: HIP_Y + 22,
     kneeY: HIP_Y + legLen * 0.5,
     ankleY,
@@ -73,15 +76,15 @@ export function bodyShapes(figure) {
     [m.chest - 2, SHOULDER_Y + 30],
     [m.waist, WAIST_Y],
     [m.hip, HIP_Y],
-    [m.hip - 3, HIP_Y + 40],
-    [thigh + 10, m.kneeY],
-    [thigh + 3, m.ankleY - 30],
-    [thigh, m.ankleY],
-    [thigh + 10, m.footY - 3],
-    [thigh + 8, m.footY],
-    [5, m.footY],
-    [5, m.ankleY - 2],
-    [7, m.kneeY],
+    [m.hip - 3 + m.stance * 0.12, HIP_Y + 40],
+    [thigh + 10 + m.stance * 0.42, m.kneeY],
+    [thigh + 3 + m.stance * 0.83, m.ankleY - 30],
+    [thigh + m.stance, m.ankleY],
+    [thigh + 4 + m.stance, m.footY - 3],
+    [thigh + 3 + m.stance, m.footY],
+    [5 + m.stance, m.footY],
+    [5 + m.stance, m.ankleY - 2],
+    [7 + m.stance * 0.42, m.kneeY],
     [3, m.crotchY + 8],
     [0.5, m.crotchY],
   ])
@@ -170,7 +173,8 @@ function slotBox(category, figure, name) {
     case 'bottom':
       return box(m.hip + 12, WAIST_Y - 6, m.ankleY + 4)
     case 'footwear':
-      return box(m.hip + 4, m.ankleY - 24, m.footY + 4, 'center bottom')
+      // Пара обуви на фото стоит вплотную, а стопы расставлены: рамка выше, чтобы пара доставала до обеих
+      return box(m.hip + 4, m.ankleY - 30, m.footY + 5, 'center bottom')
     case 'accessory':
       switch (accessoryPlace(name)) {
         case 'head':
