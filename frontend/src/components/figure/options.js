@@ -40,3 +40,6 @@ export const HAIR_COLOR_OPTIONS = [
 
 // Фигура по умолчанию — пока человек не настроил свою (API.md, «Фигура»)
 export const DEFAULT_FIGURE = { body: 'female', size: 'm', legs: 'normal', hair: 'bob', hair_color: 'brown' }
+
+// Две фигуры выглядят одинаково: все поля совпали
+export const sameFigure = (a, b) => Object.keys(DEFAULT_FIGURE).every((key) => a[key] === b[key])

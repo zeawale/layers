@@ -1,4 +1,4 @@
-import { useMemo, useState } from 'react'
+import { useMemo, useRef, useState } from 'react'
 import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router-dom'
 import { Alert, Box, Button, Typography } from '@mui/material'
 
@@ -7,6 +7,7 @@ import { createLook, updateLook } from '../api/looks.js'
 import { wearCustom } from '../api/outfit.js'
 import { updateMe } from '../api/users.js'
 import BackButton from '../components/BackButton.jsx'
+import { sameFigure } from '../components/figure/options.js'
 import { LoadError, Loading } from '../components/LoadState.jsx'
 import Toast from '../components/Toast.jsx'
 import useAttributes from '../hooks/useAttributes.js'
@@ -71,11 +72,17 @@ export default function Constructor() {
     }
   }
 
-  // Фигура сохраняется в профиль, когда шторку закрыли, — а не на каждое нажатие. У открытого «моего
-  // комплекта» образ свой: он уходит в комплект по «Сохранить», а профиль не трогает (HANDBOOK 8)
+  // Фигура сохраняется в профиль, когда шторку закрыли, — а не на каждое нажатие, и только если её поменяли.
+  // У открытого «моего комплекта» и у комплекта дня со своим образом образ свой: он уходит в комплект
+  // по «Сохранить» и «Надеть сегодня», а профиль не трогает (HANDBOOK 8)
+  const sheetFigure = useRef(null) // фигура, с которой открыли шторку
+  const openFigureSheet = () => {
+    sheetFigure.current = figure
+    setSheet('figure')
+  }
   const closeFigureSheet = () => {
     setSheet(null)
-    if (!look) act(() => updateMe({ figure }))
+    if (!look && !state?.figure && !sameFigure(figure, sheetFigure.current)) act(() => updateMe({ figure }))
   }
 
   const save = (name) => act(async () => {
@@ -117,7 +124,7 @@ export default function Constructor() {
             showBody={showBody}
             showHair={showHair}
             onLayers={() => setSheet('layers')}
-            onFigure={() => setSheet('figure')}
+            onFigure={openFigureSheet}
             onShuffle={() => { shuffle(wardrobe); placement.reset() }}
           />
           <CategoryPicker categories={categories} category={current} onCategory={setCategory} items={wardrobe} onIds={itemIds} onToggle={toggle} />
