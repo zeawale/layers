@@ -1,4 +1,4 @@
-from sqlalchemy import REAL, Boolean, CheckConstraint, ForeignKey, Index, SmallInteger
+from sqlalchemy import REAL, CheckConstraint, ForeignKey, Index, SmallInteger, Text
 from sqlalchemy.orm import Mapped, mapped_column
 
 from app.database import Base
@@ -22,12 +22,13 @@ class OutfitItem(Base):
     dy: Mapped[float] = mapped_column(REAL, server_default="0")
     scale: Mapped[float] = mapped_column(REAL, server_default="1")
     rotate: Mapped[float] = mapped_column(REAL, server_default="0")
-    half: Mapped[bool | None] = mapped_column(Boolean)
+    half: Mapped[str | None] = mapped_column(Text)
 
     __table_args__ = (
         CheckConstraint("position >= 0", name="outfit_items_position_check"),
         CheckConstraint("dx BETWEEN -0.5 AND 0.5 AND dy BETWEEN -0.5 AND 0.5", name="outfit_items_shift_check"),
         CheckConstraint("scale BETWEEN 0.5 AND 2 AND rotate BETWEEN -180 AND 180", name="outfit_items_transform_check"),
+        CheckConstraint("half IN ('left', 'right', 'whole')", name="outfit_items_half_check"),
         # Первичный ключ начинается с outfit_id, по item_id он не помогает:
         # нужен для истории носки и для каскада при удалении вещи
         Index("outfit_items_item_id_idx", "item_id"),

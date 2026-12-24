@@ -1,4 +1,4 @@
-from typing import Annotated
+from typing import Annotated, Literal
 
 from pydantic import AfterValidator, BaseModel, Field, model_validator
 
@@ -21,10 +21,12 @@ ItemIds = Annotated[list[int], Field(min_length=1, max_length=LOOK_ITEMS_MAX), A
 
 
 # Как вещь лежит на фигуре (API.md, Look, shifts): сдвиг — доля ширины (dx) и высоты (dy) фигуры,
-# плюс — вправо и вниз; масштаб и поворот пальцами; half — половина вещи, None — как решит фигура
+# плюс — вправо и вниз; масштаб и поворот пальцами; half — левая половина вещи, правая или вещь целиком,
+# None — как решит фигура
 Offset = Annotated[float, Field(ge=-0.5, le=0.5)]
 Scale = Annotated[float, Field(ge=0.5, le=2)]
 Rotate = Annotated[float, Field(ge=-180, le=180)]
+Half = Literal["left", "right", "whole"]
 
 
 class Shift(BaseModel):
@@ -33,7 +35,7 @@ class Shift(BaseModel):
     dy: Offset = 0
     scale: Scale = 1
     rotate: Rotate = 0
-    half: bool | None = None
+    half: Half | None = None
 
     @classmethod
     def from_layer(cls, layer) -> "Shift":
