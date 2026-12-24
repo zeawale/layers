@@ -207,6 +207,7 @@ erDiagram
 | rating | text | только `like`, `dislike` | `null` — не оценён |
 | worn | boolean | not null, default false | надел ли комплект |
 | custom | boolean | not null, default false | собран вручную в конструкторе (`POST /outfit/today/custom`), а не движком; в лимит вариантов не входит (с 2026-12-14) |
+| figure | jsonb | | образ фигуры, с которым комплект собрали в конструкторе: те же поля, что у `users.figure`; `null` — показывать с фигурой из профиля (с 2026-12-24) |
 | feedback_at | timestamptz | | когда оценили; `null` — не оценён, тогда в API `feedback: null` |
 | created_at | timestamptz | not null, default now() | |
 
@@ -244,6 +245,7 @@ erDiagram
 | id | serial | PK | |
 | user_id | int | FK → users.id, not null | индекс: список комплектов человека |
 | name | text | | до 50 символов; `null` — без названия |
+| figure | jsonb | | образ фигуры комплекта: те же поля, что у `users.figure`, снимок на момент сохранения; `null` — показывать с фигурой из профиля, так у комплектов до 2026-12-24 |
 | created_at | timestamptz | not null, default now() | |
 | updated_at | timestamptz | not null, default now() | сортировка списка; меняется и при правке вещей |
 
