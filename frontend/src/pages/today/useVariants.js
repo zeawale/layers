@@ -11,7 +11,7 @@ export default function useVariants(day, setDay, notify) {
   const [busy, setBusy] = useState(false)
   const pending = useRef(false) // то же, но видно сразу, до перерисовки: второе касание подряд не проскочит
   // Дата, на которую «Другой вариант» ответил 409 «другого варианта нет». Дальше кнопка — как при
-  // исчерпанном лимите: новых вариантов сегодня не будет, кнопка неактивна (API.md, OutfitDay)
+  // исчерпанном лимите: новых вариантов сегодня не будет, кнопка листает готовые (API.md, OutfitDay)
   const [exhausted, setExhausted] = useState(null)
 
   // Свои варианты из конструктора (custom) лимит не тратят (API.md, OutfitDay)
@@ -67,6 +67,16 @@ export default function useVariants(day, setDay, notify) {
     })
   }
 
+  // Кнопка «↻ N из M». Пока новый вариант попросить можно — просит. Больше нельзя — следующий из готовых
+  // по кругу, свой тоже, после последнего снова первый (API.md, OutfitDay). canCycle — листать есть что
+  const canCycle = Boolean(day) && day.variants.length > 1
+  function next() {
+    if (canMore) return another()
+    if (!canCycle) return
+    const i = day.variants.findIndex((v) => v.id === day.selected_id)
+    return select(day.variants[(i + 1) % day.variants.length].id)
+  }
+
   // Соседний вариант: +1 — следующий, −1 — предыдущий. За краями списка ничего не делаем
   function step(delta) {
     const i = day.variants.findIndex((v) => v.id === day.selected_id)
@@ -74,5 +84,5 @@ export default function useVariants(day, setDay, notify) {
     if (target) select(target.id)
   }
 
-  return { busy, canMore, another, select, step }
+  return { busy, canMore, canCycle, next, select, step }
 }
