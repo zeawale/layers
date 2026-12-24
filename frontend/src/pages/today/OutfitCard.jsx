@@ -18,7 +18,7 @@ const appear = keyframes`from { opacity: 0; } to { opacity: 1; }`
 // Комплект дня (макеты 2.0, 2.1, 2.8): заголовок с «↻ N из M», вещи на фигуре или плитками, точки вариантов
 // и чипы. Объяснения движка нет (HANDBOOK 8): оно называло вещи, которых не видно на фигуре.
 // Свайп по комплекту — соседний вариант. Чего не хватило — пустые слоты среди плиток (2.2)
-// figure — фигура из профиля; onEdit — открыть конструктор с вещами этого варианта
+// figure — фигура из профиля: с ней показан вариант, у которого своего образа нет (API.md, Outfit, figure); onEdit — открыть конструктор с вещами этого варианта
 export default function OutfitCard({ day, outfit, figure, label, variants, feedback, onEdit }) {
   const { items, missing } = outfit
   // canMore — можно попросить ещё вариант: лимит не исчерпан и бэк не ответил «другого нет»
@@ -48,7 +48,7 @@ export default function OutfitCard({ day, outfit, figure, label, variants, feedb
           {/* Новый вариант проявляется, а не подменяется рывком; pan-y — вертикальная прокрутка работает как обычно */}
           <Box key={outfit.id} {...swipe} sx={{ touchAction: 'pan-y', animation: `${appear} 0.2s ease-out` }}>
             {view === 'figure'
-              ? <OutfitOnFigure figure={figure} items={items} layers={outfit.layers} shifts={outfit.shifts} missing={missing} label={label} />
+              ? <OutfitOnFigure figure={outfit.figure ?? figure} items={items} layers={outfit.layers} shifts={outfit.shifts} missing={missing} label={label} />
               : <OutfitGrid items={items} missing={missing} label={label} />}
           </Box>
           <VariantDots

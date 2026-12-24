@@ -23,7 +23,7 @@ import usePlacement from './constructor/usePlacement.js'
 
 // Конструктор комплектов (HANDBOOK 8): вещи без фона поверх фигуры, слои, случайный комплект,
 // причёска и фигура. /constructor — с пустой фигуры, ?look=id — «мой комплект»,
-// state — комплект дня: itemIds, layers, shifts («Изменить» на главном)
+// state — комплект дня: itemIds, layers, shifts, figure («Изменить» на главном)
 export default function Constructor() {
   const navigate = useNavigate()
   const goBack = useGoBack('/looks')
@@ -71,21 +71,22 @@ export default function Constructor() {
     }
   }
 
-  // Фигура сохраняется в профиль, когда шторку закрыли, — а не на каждое нажатие
+  // Фигура сохраняется в профиль, когда шторку закрыли, — а не на каждое нажатие. У открытого «моего
+  // комплекта» образ свой: он уходит в комплект по «Сохранить», а профиль не трогает (HANDBOOK 8)
   const closeFigureSheet = () => {
     setSheet(null)
-    act(() => updateMe({ figure }))
+    if (!look) act(() => updateMe({ figure }))
   }
 
   const save = (name) => act(async () => {
-    const data = { name, itemIds, shifts: placement.changed }
+    const data = { name, itemIds, shifts: placement.changed, figure }
     setLook(look ? await updateLook(look.id, data) : await createLook(data))
     setSaveOpen(false)
     setToast({ text: 'Комплект сохранён в «Мои комплекты»' })
   })
 
   const wear = () => act(async () => {
-    await wearCustom({ itemIds, shifts: placement.changed })
+    await wearCustom({ itemIds, shifts: placement.changed, figure })
     navigate('/today', { state: { notice: 'Свой комплект — на сегодня' } })
   })
 

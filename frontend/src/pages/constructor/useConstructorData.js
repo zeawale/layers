@@ -6,8 +6,9 @@ import { getMe } from '../../api/users.js'
 import { inLayers, onFigure } from '../../components/figure/figureItems.js'
 import { DEFAULT_FIGURE } from '../../components/figure/options.js'
 
-// Данные конструктора: вещи без фона, фигура из профиля и «мой комплект», если открыли его.
-// day — комплект дня с главного: { itemIds, layers, shifts } (API.md, Outfit).
+// Данные конструктора: вещи без фона, фигура и «мой комплект», если открыли его. Фигура — образ открытого
+// комплекта; своего образа у него нет или комплект новый — из профиля (HANDBOOK 8).
+// day — комплект дня с главного: { itemIds, layers, shifts, figure } (API.md, Outfit).
 // onStart(вещи, сдвиги) — с чего начать: вещи «моего комплекта» или комплекта дня со сдвигами, снизу вверх
 export default function useConstructorData(lookId, day, onStart) {
   const [wardrobe, setWardrobe] = useState(null)
@@ -24,7 +25,7 @@ export default function useConstructorData(lookId, day, onStart) {
         if (!active) return
         const usable = items.items.filter(onFigure)
         setWardrobe(usable)
-        setFigure({ ...DEFAULT_FIGURE, ...me.figure })
+        setFigure({ ...DEFAULT_FIGURE, ...((found ?? day)?.figure ?? me.figure) })
         setLook(found)
         // В порядке слоёв, который выбрал человек; у варианта движка своего порядка нет — в обычном
         const start = found
