@@ -37,7 +37,7 @@ def pick(catalog: list[PartnerProduct], outfit: Outfit, category: str, user: Use
     # Категория есть в комплекте, но всё равно в missing — значит, вещь не от дождя
     present = {item.category for item in outfit.items}
     waterproof = category in present or (needs.wet and category == "outerwear")
-    # Стиль — только если такой есть у партнёров: у любителя бохо каталог иначе был бы пустым
+    # Стиль — только если такой есть у партнёров: у любителя минимализма каталог иначе был бы пустым
     styles = {product.style for product in catalog} & set(user.styles)
     fit = [
         product
