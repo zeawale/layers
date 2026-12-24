@@ -17,7 +17,7 @@ export default function FigureView({ figure, items, showBody = true, showHair = 
   const placed = usePlaced(full, items)
 
   // Место — через transform: пока вещь двигают, браузер только сдвигает готовую картинку
-  const itemImage = ({ item, box, half, axis, ready }) => (
+  const itemImage = ({ item, box, half, part: [from, to], ready }) => (
     <Box
       key={item.id}
       component="img"
@@ -29,7 +29,7 @@ export default function FigureView({ figure, items, showBody = true, showHair = 
         top: pct(box.top, VIEW_H),
         width: pct(box.width, VIEW_W),
         height: pct(box.height, VIEW_H),
-        clipPath: half ? `inset(0 ${(1 - axis) * 100}% 0 0)` : 'none',
+        clipPath: half === 'whole' ? 'none' : `inset(0 ${(1 - to) * 100}% 0 ${from * 100}%)`,
         transform: `translate(${pct(item.dx * VIEW_W, box.width)}, ${pct(item.dy * VIEW_H, box.height)}) rotate(${item.rotate}deg) scale(${item.scale})`,
         // Пока силуэт вещи меряется, место неизвестно: показать её сейчас — она прыгнет
         opacity: ready ? 1 : 0,

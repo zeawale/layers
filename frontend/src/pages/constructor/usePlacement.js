@@ -3,7 +3,7 @@ import { useState } from 'react'
 import { placeChanged, shiftsById, showHalf, toFigureItem } from '../../components/figure/figureItems.js'
 
 // Как вещи конструктора лежат на фигуре: сдвиг, масштаб, поворот, половинка (API.md, Look, shifts).
-// layers — вещи снизу вверх. items — вещи для FigureView, halves — какие сейчас половинкой,
+// layers — вещи снизу вверх. items — вещи для FigureView, halves — что видно от каждой: 'left', 'right' или 'whole',
 // changed — что отправить в shifts, place(id, patch) — поменять, reset(shifts из бэка) — начать заново
 export default function usePlacement(layers) {
   const [placed, setPlaced] = useState({})
