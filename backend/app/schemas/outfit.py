@@ -6,7 +6,7 @@ from pydantic import BaseModel, model_validator
 from app.models import Outfit, PartnerProduct, WeatherRecord
 from app.schemas.item import ItemOut
 from app.schemas.look import Shift
-from app.schemas.user import UtcDatetime
+from app.schemas.user import Figure, UtcDatetime
 from app.services.attributes import ATTRIBUTES
 
 CATEGORY_ORDER = [option["value"] for option in ATTRIBUTES["category"]]
@@ -81,6 +81,7 @@ class OutfitOut(BaseModel):
     items: list[ItemOut]
     layers: list[int]
     shifts: list[Shift]
+    figure: Figure | None
     explanation: str
     missing: list[MissingOut]
     feedback: FeedbackOut | None
@@ -107,6 +108,7 @@ class OutfitOut(BaseModel):
             # Порядок слоёв и положение вещей есть у комплекта из конструктора; у варианта движка — пусто (API.md, Outfit)
             layers=[layer.item_id for layer in outfit.layers if layer.position is not None],
             shifts=[shift for shift in map(Shift.from_layer, outfit.layers) if shift.changed],
+            figure=Figure.model_construct(**outfit.figure) if outfit.figure else None,
             explanation=outfit.explanation,
             missing=[
                 MissingOut(

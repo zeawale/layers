@@ -123,7 +123,8 @@ def wear_custom(
         db.add(same)
         # Строки outfit_items появляются в базе: дальше пишем в них слой и положение
         db.flush()
-    # Вещи лежат так, как человек видел их в конструкторе, — и у нового варианта, и у найденного (API.md)
+    # Вещи лежат так, как человек видел их в конструкторе, и фигура та же — и у нового варианта, и у найденного (API.md)
+    same.figure = body.figure.model_dump() if body.figure else None
     db.execute(
         update(OutfitItem),
         [

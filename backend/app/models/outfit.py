@@ -14,6 +14,7 @@ from sqlalchemy import (
     func,
     text,
 )
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -45,6 +46,8 @@ class Outfit(Base):
     )
     # Собран в конструкторе (POST /outfit/today/custom), а не движком: в лимит вариантов не входит
     custom: Mapped[bool] = mapped_column(Boolean, default=False, server_default="false")
+    # Образ фигуры, с которым комплект собрали в конструкторе; None — показывать с фигурой из профиля
+    figure: Mapped[dict | None] = mapped_column(JSONB)
     feedback_at: Mapped[datetime | None] = mapped_column(
         DateTime(timezone=True)
     )

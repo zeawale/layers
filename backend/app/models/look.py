@@ -1,6 +1,7 @@
 from datetime import datetime
 
 from sqlalchemy import REAL, CheckConstraint, DateTime, ForeignKey, Index, SmallInteger, Text, func
+from sqlalchemy.dialects.postgresql import JSONB
 from sqlalchemy.orm import Mapped, mapped_column, relationship
 
 from app.database import Base
@@ -43,6 +44,8 @@ class Look(Base):
     id: Mapped[int] = mapped_column(primary_key=True)
     user_id: Mapped[int] = mapped_column(ForeignKey("users.id"), index=True)
     name: Mapped[str | None] = mapped_column(Text)
+    # Образ фигуры комплекта, снимок на момент сохранения; None — показывать с фигурой из профиля (API.md, Look)
+    figure: Mapped[dict | None] = mapped_column(JSONB)
     created_at: Mapped[datetime] = mapped_column(DateTime(timezone=True), server_default=func.now())
     updated_at: Mapped[datetime] = mapped_column(
         DateTime(timezone=True), server_default=func.now(), onupdate=func.now()
