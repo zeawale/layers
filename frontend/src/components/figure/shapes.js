@@ -114,8 +114,11 @@ export function bodyShapes(figure) {
 // Аксессуар по названию вещи: в справочнике у аксессуаров нет подвида (attributes.md, category),
 // а шапка, шарф и сумка лежат на фигуре в разных местах. Не узнали — у бедра, как сумка
 const ACCESSORY_PLACES = [
-  ['head', /шапк|кепк|панам|берет|бейсболк|шляп|бини|ушанк|повязк/i],
-  ['eyes', /очк/i],
+  // Сумка первой: «сумочка» и «сумка на цепочке» — не очки и не колье
+  ['side', /сумк|сумоч|рюкзак|шопер|шоппер|клатч/i],
+  ['head', /шап[ко]|кепк|панам|берет|бейсболк|шляп|бини|ушанк|повязк/i],
+  // С начала слова: «цепочка» — не очки
+  ['eyes', /(^|[\s-])очк/i],
   ['neck', /шарф|платок|снуд|галстук|бус|колье|цеп|шейн/i],
   ['hands', /перчат|варежк|рукавиц|митенк/i],
   ['waist', /ремен|ремн|пояс/i],
@@ -128,6 +131,8 @@ export function accessoryPlace(name = '') {
 const EASE = { top: 11, dress: 9, outerwear: 16, bottom: 9 }
 // Боди заправляют в низ, а не носят поверх юбки
 const TUCKED = /боди/i
+// Сапоги высокие: им рамка от колена, а не от щиколотки. В справочнике у обуви нет подвида — узнаём по названию
+const TALL_BOOTS = /сапо[гж]|ботфорт/i
 
 // Где лежит картинка вещи на фигуре — { left, top, width, height } в координатах viewBox.
 // shape — силуэт вещи (garment.js): верх, платье и куртка садятся по ширине плеч, низ — по талии, серединой
@@ -173,12 +178,14 @@ function slotBox(category, figure, name) {
     case 'bottom':
       return box(m.hip + 12, WAIST_Y - 6, m.ankleY + 4)
     case 'footwear':
+      if (TALL_BOOTS.test(name)) return box(m.hip + 14, m.kneeY - 4, m.footY + 5, 'center bottom')
       // Пара обуви на фото стоит вплотную, а стопы расставлены: рамка выше, чтобы пара доставала до обеих
       return box(m.hip + 4, m.ankleY - 30, m.footY + 5, 'center bottom')
     case 'accessory':
       switch (accessoryPlace(name)) {
         case 'head':
-          return box(m.headRx + 8, HEAD_Y - m.headRy - 16, HEAD_Y - m.headRy * 0.2, 'center bottom')
+          // Рамка до верха фигуры: у шапки с помпоном и кепки спереди высота почти как ширина, в низкой они уже головы
+          return box(m.headRx + 8, 0, HEAD_Y - m.headRy * 0.2, 'center bottom')
         case 'eyes':
           return box(m.headRx + 1, HEAD_Y - 9, HEAD_Y + 5, 'center')
         case 'neck':
