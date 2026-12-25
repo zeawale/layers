@@ -48,7 +48,7 @@ export default function OutfitCard({ day, outfit, figure, label, variants, feedb
           {/* Новый вариант проявляется, а не подменяется рывком; pan-y — вертикальная прокрутка работает как обычно */}
           <Box key={outfit.id} {...swipe} sx={{ touchAction: 'pan-y', animation: `${appear} 0.2s ease-out` }}>
             {view === 'figure'
-              ? <OutfitOnFigure figure={figure} items={items} missing={missing} label={label} />
+              ? <OutfitOnFigure figure={figure} items={items} layers={outfit.layers} shifts={outfit.shifts} missing={missing} label={label} />
               : <OutfitGrid items={items} missing={missing} label={label} />}
           </Box>
           <VariantDots

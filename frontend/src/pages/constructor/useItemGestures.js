@@ -10,14 +10,15 @@ const pointOf = (event) => ({ x: event.clientX, y: event.clientY })
 // Жесты сцены конструктора. Нажатие выбирает вещь, палец двигает ту, на которой стоит, два пальца в любом месте
 // сцены растягивают и крутят выбранную. На компьютере — ещё колесо: размер, с Shift — поворот.
 // stage, figure — ref сцены и рамки фигуры, placed — вещи с местом (usePlaced), selected — id выбранной или null.
-// onSelect(id | null), onChange(id, { dx, dy, scale, rotate }) — когда отпустили.
+// onSelect(id | null), onRaise(id) — вещь начали двигать, она встаёт поверх остальных,
+// onChange(id, { dx, dy, scale, rotate }) — когда отпустили.
 // Возвращает live — { id, dx, dy, scale, rotate } вещи, которую держат, обработчики сцены и ручки на углу вещи
-export default function useItemGestures({ stage, figure, placed, selected, onSelect, onChange }) {
+export default function useItemGestures({ stage, figure, placed, selected, onSelect, onRaise, onChange }) {
   // { pointers: Map(pointerId → точка), start: точки в начале, from: вещь в начале, tap, handle, moving, now }
   const gesture = useRef(null)
   const [live, setLive] = useState(null)
   const latest = useRef(null)
-  latest.current = { placed, selected, onSelect, onChange }
+  latest.current = { placed, selected, onSelect, onRaise, onChange }
 
   const rect = () => figure.current.getBoundingClientRect()
   const find = (id) => latest.current.placed.find((p) => p.item.id === id) ?? null
@@ -34,6 +35,7 @@ export default function useItemGestures({ stage, figure, placed, selected, onSel
     g.moving = true
     rebase(g)
     latest.current.onSelect(p.item.id)
+    latest.current.onRaise(p.item.id)
     setLive({ id: p.item.id, ...g.now })
   }
 
@@ -126,6 +128,7 @@ export default function useItemGestures({ stage, figure, placed, selected, onSel
       event.preventDefault()
       const delta = event.deltaY || event.deltaX
       latest.current.onSelect(p.item.id)
+      latest.current.onRaise(p.item.id)
       latest.current.onChange(p.item.id, nudge(p, rect(), event.shiftKey ? { rotate: delta * 0.1 } : { scale: Math.exp(-delta * 0.0015) }))
     }
     const stop = (event) => event.preventDefault()

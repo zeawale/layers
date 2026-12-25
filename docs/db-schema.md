@@ -222,6 +222,14 @@ erDiagram
 |---|---|---|---|
 | outfit_id | int | FK → outfits.id, on delete cascade, not null | |
 | item_id | int | FK → items.id, on delete cascade, not null | |
+| position | smallint | null, ≥ 0 | слой на фигуре: 0 — самый нижний; `null` — своего порядка нет (вариант движка) |
+| dx | real | not null, default 0, от −0.5 до 0.5 | сдвиг вещи пальцем по ширине фигуры, доля |
+| dy | real | not null, default 0, от −0.5 до 0.5 | сдвиг по высоте фигуры, доля |
+| scale | real | not null, default 1, от 0.5 до 2 | масштаб вещи пальцами |
+| rotate | real | not null, default 0, от −180 до 180 | поворот вещи пальцами, градусы по часовой |
+| half | boolean | null | `true` — левая половина вещи, `false` — целиком, `null` — как решит фигура |
+
+Слой и положение вещи — те же поля, что у `look_items`: их пишет `POST /outfit/today/custom`, чтобы свой комплект дня лежал на фигуре как в конструкторе (с 2026-12-23). У вариантов движка `position` пустой, остальное по умолчанию.
 
 Первичный ключ — пара (`outfit_id`, `item_id`). Отдельный индекс по `item_id`: первичный ключ начинается с `outfit_id` и поиску по вещи не помогает, а по вещи ищут история носки и удаление вещи.
 

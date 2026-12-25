@@ -8,7 +8,7 @@ const MANY = ['accessory']
 const pickRandom = (list) => list[Math.floor(Math.random() * list.length)]
 
 // Слои конструктора: вещи снизу вверх. Новая вещь встаёт в свой слой по умолчанию (обувь под брюками,
-// куртка поверх), порядок потом можно поменять в «Слоях»
+// куртка поверх). Вещь, которую двигают, встаёт поверх остальных; порядок можно поменять и в «Слоях»
 export default function useOutfitLayers(initial = []) {
   const [layers, setLayers] = useState(initial)
 
@@ -35,6 +35,12 @@ export default function useOutfitLayers(initial = []) {
 
   const remove = (id) => setLayers((current) => current.filter((item) => item.id !== id))
 
+  // Вещь двигают, растягивают или крутят — она ложится поверх остальных: так её заправляют или выпускают (HANDBOOK 8)
+  const raise = (id) => setLayers((current) => {
+    const item = current.find((i) => i.id === id)
+    return !item || current[current.length - 1] === item ? current : [...current.filter((i) => i !== item), item]
+  })
+
   // «Случайный комплект»: платье или верх с низом, иногда верхняя одежда, обувь и аксессуар — если они есть
   function shuffle(wardrobe) {
     const of = (category) => wardrobe.filter((item) => item.category === category)
@@ -47,5 +53,5 @@ export default function useOutfitLayers(initial = []) {
     setLayers(picked.sort((a, b) => layerRank(a) - layerRank(b)))
   }
 
-  return { layers, setLayers, toggle, move, remove, shuffle }
+  return { layers, setLayers, toggle, move, remove, raise, shuffle }
 }

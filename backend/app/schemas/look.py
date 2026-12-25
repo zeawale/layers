@@ -16,7 +16,7 @@ def _no_repeats(ids: list[int]) -> list[int]:
     return ids
 
 
-# Вещи своего комплекта: в «Моих комплектах» — снизу вверх по слоям, в POST /outfit/today/custom порядок не важен
+# Вещи своего комплекта — снизу вверх по слоям: и в «Моих комплектах», и в POST /outfit/today/custom
 ItemIds = Annotated[list[int], Field(min_length=1, max_length=LOOK_ITEMS_MAX), AfterValidator(_no_repeats)]
 
 
@@ -116,4 +116,12 @@ class LooksOut(BaseModel):
 
 
 class CustomOutfitIn(BaseModel):
+    """Тело POST /outfit/today/custom: вещи в порядке слоёв и их положение, как у POST /looks."""
+
     item_ids: ItemIds
+    shifts: list[Shift] = []
+
+    @model_validator(mode="after")
+    def check_shifts(self) -> "CustomOutfitIn":
+        check_shifts(self.item_ids, self.shifts)
+        return self

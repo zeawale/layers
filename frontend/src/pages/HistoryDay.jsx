@@ -82,7 +82,7 @@ export default function HistoryDay() {
               <Panel shadow sx={{ p: 1.5, mb: 2.5 }}>
                 <OutfitViewToggle view={view} onChange={setView} sx={{ mb: 1.5 }} />
                 {view === 'figure'
-                  ? <OutfitOnFigure figure={figure} items={outfit.items} label={label} />
+                  ? <OutfitOnFigure figure={figure} items={outfit.items} layers={outfit.layers} shifts={outfit.shifts} label={label} />
                   : <OutfitGrid items={outfit.items} label={label} />}
               </Panel>
               {outfit.feedback?.rating && !editing ? (
