@@ -1,8 +1,7 @@
 import { useState } from 'react'
 
-import { LAYER_ORDER } from '../../components/figure/shapes.js'
+import { layerRank } from '../../components/figure/shapes.js'
 
-const rank = (category) => (LAYER_ORDER.includes(category) ? LAYER_ORDER.indexOf(category) : LAYER_ORDER.length)
 // Платье заменяет верх с низом, верх или низ — платье
 const CONFLICTS = { dress: ['top', 'bottom'], top: ['dress'], bottom: ['dress'] }
 const MANY = ['accessory']
@@ -19,7 +18,7 @@ export default function useOutfitLayers(initial = []) {
       // Аксессуаров может быть несколько (шапка, шарф, сумка), остальное — по одной вещи на категорию
       const replaced = [...(MANY.includes(item.category) ? [] : [item.category]), ...(CONFLICTS[item.category] ?? [])]
       const kept = current.filter((i) => !replaced.includes(i.category))
-      const at = kept.findIndex((i) => rank(i.category) > rank(item.category))
+      const at = kept.findIndex((i) => layerRank(i) > layerRank(item))
       return at === -1 ? [...kept, item] : [...kept.slice(0, at), item, ...kept.slice(at)]
     })
   }
@@ -34,7 +33,7 @@ export default function useOutfitLayers(initial = []) {
     })
   }
 
-  const remove = (index) => setLayers((current) => current.filter((_, i) => i !== index))
+  const remove = (id) => setLayers((current) => current.filter((item) => item.id !== id))
 
   // «Случайный комплект»: платье или верх с низом, иногда верхняя одежда, обувь и аксессуар — если они есть
   function shuffle(wardrobe) {
@@ -45,7 +44,7 @@ export default function useOutfitLayers(initial = []) {
     categories.push('footwear')
     if (Math.random() < 0.3) categories.push('accessory')
     const picked = categories.map((c) => of(c)).filter((list) => list.length).map(pickRandom)
-    setLayers(picked.sort((a, b) => rank(a.category) - rank(b.category)))
+    setLayers(picked.sort((a, b) => layerRank(a) - layerRank(b)))
   }
 
   return { layers, setLayers, toggle, move, remove, shuffle }

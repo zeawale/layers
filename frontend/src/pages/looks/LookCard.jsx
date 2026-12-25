@@ -14,7 +14,7 @@ export default function LookCard({ look, figure, onOpen, onDelete }) {
   return (
     <Box sx={{ position: 'relative', minWidth: 0, borderRadius: '20px', bgcolor: 'background.paper', boxShadow: (t) => t.custom.cardShadow }}>
       <ButtonBase onClick={onOpen} sx={{ display: 'block', width: '100%', p: 1.5, textAlign: 'left', borderRadius: '20px' }}>
-        <Box sx={{ display: 'flex', justifyContent: 'center', height: 200 }}>
+        <Box sx={{ display: 'flex', justifyContent: 'center', height: 200, overflow: 'hidden' }}>
           <FigureView figure={figure} items={look.items.filter(onFigure).map((item) => toFigureItem(item, shifts[item.id]))} sx={{ height: '100%' }} />
         </Box>
         <Typography variant="subtitle1" noWrap sx={{ mt: 1 }}>{title}</Typography>

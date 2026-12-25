@@ -9,7 +9,7 @@ import BottomSheet from '../../components/BottomSheet.jsx'
 import ItemPhoto from '../../components/ItemPhoto.jsx'
 
 // Шторка «Слои» в конструкторе: что поверх чего. Сверху списка — верхний слой, как на фигуре.
-// layers — вещи снизу вверх; onMove(index, +1 | -1) — выше или ниже, onRemove(index) — снять вещь.
+// layers — вещи снизу вверх; onMove(index, +1 | -1) — выше или ниже, onRemove(id) — снять вещь.
 // halves[index] — вещь на фигуре половинкой; onHalf(id, true | false) — переключить руками (HANDBOOK 8)
 export default function LayersSheet({ open, layers, halves, label, onHalf, onMove, onRemove, onClose }) {
   const shown = layers.map((item, index) => ({ item, index })).reverse()
@@ -37,7 +37,7 @@ export default function LayersSheet({ open, layers, halves, label, onHalf, onMov
           </IconButton>
           <IconButton aria-label="Выше" disabled={index === layers.length - 1} onClick={() => onMove(index, 1)}><ArrowUpwardIcon fontSize="small" /></IconButton>
           <IconButton aria-label="Ниже" disabled={index === 0} onClick={() => onMove(index, -1)}><ArrowDownwardIcon fontSize="small" /></IconButton>
-          <IconButton aria-label="Снять" onClick={() => onRemove(index)} sx={{ color: 'error.main' }}><DeleteOutlineIcon fontSize="small" /></IconButton>
+          <IconButton aria-label="Снять" onClick={() => onRemove(item.id)} sx={{ color: 'error.main' }}><DeleteOutlineIcon fontSize="small" /></IconButton>
         </Box>
       ))}
     </BottomSheet>

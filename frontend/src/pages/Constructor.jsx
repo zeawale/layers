@@ -95,7 +95,7 @@ export default function Constructor() {
   if (!wardrobe || !figure || !attrs) return <Loading />
 
   return (
-    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', px: 3, pt: 2, pb: 3 }}>
+    <Box sx={{ display: 'flex', flexDirection: 'column', minHeight: '100dvh', px: 3, pt: 2, pb: 3, touchAction: 'manipulation' }}>
       <Box sx={{ display: 'flex', alignItems: 'center', gap: 1.5 }}>
         <BackButton onClick={goBack} />
         <Typography variant="h3" component="h1" noWrap sx={{ flex: 1, minWidth: 0 }}>
@@ -110,17 +110,17 @@ export default function Constructor() {
           <ConstructorStage
             figure={figure}
             items={placement.items}
-            onShift={placement.place}
+            onPlace={placement.place}
+            onRemove={remove}
             showBody={showBody}
             showHair={showHair}
             onLayers={() => setSheet('layers')}
             onFigure={() => setSheet('figure')}
             onShuffle={() => { shuffle(wardrobe); placement.reset() }}
-            hasItems={layers.length > 0}
           />
           <CategoryPicker categories={categories} category={current} onCategory={setCategory} items={wardrobe} onIds={itemIds} onToggle={toggle} />
           {actionError && <Alert severity="error" sx={{ mt: 1.5 }}>{actionError}</Alert>}
-          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5, mt: 'auto', pt: 2 }}>
+          <Box sx={{ display: 'grid', gridTemplateColumns: 'repeat(2, minmax(0, 1fr))', gap: 1.5, pt: 2 }}>
             <Button variant="outlined" disabled={!layers.length || busy} onClick={() => setSaveOpen(true)}>Сохранить</Button>
             <Button variant="contained" disabled={!layers.length || busy} onClick={wear}>Надеть сегодня</Button>
           </Box>
