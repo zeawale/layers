@@ -8,6 +8,7 @@ import FigureView from '../../components/figure/FigureView.jsx'
 import { PLACE_DEFAULT, placeChanged } from '../../components/figure/figureItems.js'
 import usePlaced from '../../components/figure/usePlaced.js'
 import { nudge, visibleFrame } from './geometry.js'
+import { nextHalf } from './half.js'
 import ItemBar from './ItemBar.jsx'
 import SelectionFrame from './SelectionFrame.jsx'
 import useItemGestures from './useItemGestures.js'
@@ -66,7 +67,7 @@ export default function ConstructorStage({ figure, items, onPlace, onRaise, onRe
         half={current?.half}
         changed={placeChanged(current?.item)}
         onNudge={(step) => { onRaise(selected); onPlace(selected, nudge(current, size.figure, step)) }}
-        onHalf={() => onPlace(selected, { half: !current.half })}
+        onHalf={() => onPlace(selected, { half: nextHalf(current.half) })}
         onReset={() => onPlace(selected, PLACE_DEFAULT)}
         onRemove={() => onRemove(selected)}
       />

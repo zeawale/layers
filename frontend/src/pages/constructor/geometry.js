@@ -35,13 +35,13 @@ function centre({ box, item }, rect) {
   }
 }
 
-// Видимая часть вещи: середина, размеры и поворот. У половинки — только левая часть картинки
+// Видимая часть вещи: середина, размеры и поворот. У половинки — только её часть картинки
 export function visibleFrame(p, rect) {
   const k = (rect.width / VIEW_W) * p.item.scale
-  const part = p.half ? p.axis : 1
+  const [from, to] = p.part
   const c = centre(p, rect)
-  const shift = spin({ x: ((part - 1) / 2) * p.box.width * k, y: 0 }, p.item.rotate)
-  return { x: c.x + shift.x, y: c.y + shift.y, width: p.box.width * part * k, height: p.box.height * k, rotate: p.item.rotate }
+  const shift = spin({ x: ((from + to - 1) / 2) * p.box.width * k, y: 0 }, p.item.rotate)
+  return { x: c.x + shift.x, y: c.y + shift.y, width: p.box.width * (to - from) * k, height: p.box.height * k, rotate: p.item.rotate }
 }
 
 // Попал ли палец в саму вещь, а не в прозрачный угол её картинки
@@ -51,7 +51,7 @@ function covers(p, rect, point) {
   const v = spin({ x: point.x - c.x, y: point.y - c.y }, -p.item.rotate)
   const x = v.x / (p.box.width * k) + 0.5
   const y = v.y / (p.box.height * k) + 0.5
-  if (x < 0 || y < 0 || x > (p.half ? p.axis : 1) || y > 1) return false
+  if (x < p.part[0] || y < 0 || x > p.part[1] || y > 1) return false
   return p.shape ? p.shape.has(x, y) : true
 }
 

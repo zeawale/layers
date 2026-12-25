@@ -7,9 +7,12 @@ import RotateLeftIcon from '@mui/icons-material/RotateLeft'
 import RotateRightIcon from '@mui/icons-material/RotateRight'
 import VerticalSplitOutlinedIcon from '@mui/icons-material/VerticalSplitOutlined'
 
+import { nextHalfLabel } from './half.js'
+
 // Кнопки выбранной вещи под сценой: размер, поворот, половинка, как было, снять. Ничего не выбрано — подсказка
 // на том же месте: высота одна, лента вещей не прыгает.
-// half — вещь сейчас половинкой, changed — её трогали; onNudge({ scale | rotate }) — чуть изменить
+// half — что от вещи сейчас видно: 'left', 'right' или 'whole'; changed — её трогали;
+// onNudge({ scale | rotate }) — чуть изменить
 export default function ItemBar({ item, empty, half, changed, onNudge, onHalf, onReset, onRemove }) {
   if (!item) {
     return (
@@ -25,7 +28,7 @@ export default function ItemBar({ item, empty, half, changed, onNudge, onHalf, o
     { label: 'Больше', icon: <AddIcon />, onClick: () => onNudge({ scale: 1.08 }), disabled: item.scale >= 2 },
     { label: 'Повернуть влево', icon: <RotateLeftIcon />, onClick: () => onNudge({ rotate: -5 }) },
     { label: 'Повернуть вправо', icon: <RotateRightIcon />, onClick: () => onNudge({ rotate: 5 }) },
-    { label: half ? 'Показать целиком' : 'Показать половинкой', icon: <VerticalSplitOutlinedIcon />, onClick: onHalf, active: half },
+    { label: nextHalfLabel(half), icon: <VerticalSplitOutlinedIcon />, onClick: onHalf, active: half !== 'whole' },
     { label: 'Вернуть как было', icon: <RestartAltIcon />, onClick: onReset, disabled: !changed },
     { label: 'Снять', icon: <DeleteOutlineIcon />, onClick: onRemove, color: 'error.main' },
   ]
