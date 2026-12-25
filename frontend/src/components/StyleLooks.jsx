@@ -28,11 +28,13 @@ const reveal = keyframes`
   from { -webkit-mask-position: 0 calc(-${H + BAND}px - var(--y)); mask-position: 0 calc(-${H + BAND}px - var(--y)) }
   to { -webkit-mask-position: 0 calc(0px - var(--y)); mask-position: 0 calc(0px - var(--y)) }`
 // Свет загорается ниже лица, чтобы оно не мерцало
-const beam = keyframes`
+const beam = (peak) => keyframes`
   0% { transform: translateY(-${BAND}px) }
   0%, 30% { opacity: 0 }
-  46%, 70% { opacity: .55 }
+  46%, 70% { opacity: ${peak} }
   100% { transform: translateY(${H}px); opacity: 0 }`
+const BEAM = beam(0.55)
+const BEAM_WARM = beam(0.01)
 const star = keyframes`
   0%, 100% { transform: scale(0) rotate(0deg) }
   50% { transform: scale(1) rotate(25deg) }`
@@ -97,6 +99,9 @@ export default function StyleLooks({ styles, sx }) {
 
   const { n, cur, prev } = step
   const swap = n > 0 && prev !== cur
+  // Репетиция: первый образ один раз сменяется сам собой, свет и искры почти прозрачны. Глазом не видно,
+  // но маску браузер готовит до 0,2 с — без репетиции первая настоящая смена замирала бы
+  const warm = n === 0 && Boolean(cur) && !still()
   const name = (v) => styles.find((s) => s.value === v)?.label
   const text = name(cur)
 
@@ -133,13 +138,13 @@ export default function StyleLooks({ styles, sx }) {
             '@media (prefers-reduced-motion: no-preference)': c.main ? {} : { animation: `${sway} 3.6s ease-in-out ${c.delay}s infinite` },
           }}
         >
-          {swap && <Box sx={pic(c, prev)} />}
+          {(swap || warm) && <Box sx={pic(c, swap ? prev : cur)} />}
           {cur && (
             <Box
               key={swap ? `${n}-${cur}` : cur}
               sx={{
                 ...pic(c, cur),
-                ...(swap && {
+                ...((swap || warm) && {
                   WebkitMaskImage: mask, maskImage: mask,
                   WebkitMaskSize: `100% ${H + BAND}px`, maskSize: `100% ${H + BAND}px`,
                   WebkitMaskRepeat: 'no-repeat', maskRepeat: 'no-repeat',
@@ -148,25 +153,25 @@ export default function StyleLooks({ styles, sx }) {
               }}
             />
           )}
-          {c.main && n > 0 && (
+          {c.main && (n > 0 || warm) && (
             <Box
               key={`beam-${n}`}
               sx={{
                 position: 'absolute', left: 0, right: 0, top: -c.y, height: BAND, opacity: 0,
                 background: ({ palette: { look } }) => `linear-gradient(${alpha(look.beam, 0)}, ${look.beam} 55%, ${alpha(look.beam, 0)})`,
-                animation: `${beam} ${swap ? SWAP : SWAP * 1.8}ms ${EASE} both`,
+                animation: `${warm ? BEAM_WARM : BEAM} ${swap || warm ? SWAP : SWAP * 1.8}ms ${EASE} both`,
               }}
             />
           )}
         </Box>
       ))}
 
-      {n > 0 && STARS.map(([x, y, s], i) => (
+      {(n > 0 || warm) && STARS.map(([x, y, s], i) => (
         <Box
           key={`${n}-${i}`} component="svg" viewBox="-10 -10 20 20"
           sx={{
-            position: 'absolute', left: x - s / 2, top: y - s / 2, width: s, height: s, color: 'gold.main', transform: 'scale(0)',
-            animation: `${star} 420ms ease-in-out ${(y / H) * SWAP * (swap ? 1 : 1.8)}ms`,
+            position: 'absolute', left: x - s / 2, top: y - s / 2, width: s, height: s, color: 'gold.main', transform: 'scale(0)', opacity: warm ? 0.01 : 1,
+            animation: `${star} 420ms ease-in-out ${(y / H) * SWAP * (swap || warm ? 1 : 1.8)}ms`,
           }}
         >
           <path fill="currentColor" d="M0-10 2-2 10 0 2 2 0 10-2 2-10 0-2-2z" />
