@@ -5,6 +5,7 @@
 """
 
 from functools import lru_cache
+from typing import Literal
 
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
@@ -28,6 +29,13 @@ class Settings(BaseSettings):
 
     # Ниже этой уверенности распознавание поле формы не предзаполняет
     recognition_threshold: float = 0.7
+
+    # Загрузить модели распознавания сразу при старте: первое фото не ждёт минуту,
+    # но бэк всегда занимает около 2 ГБ. Для сайта — да, для разработки незачем
+    recognition_preload: bool = False
+
+    # Чем вырезать вещь: birefnet — чисто, но на время фото нужно около 4 ГБ памяти; u2net — грубее, хватает 1 ГБ
+    cutout_model: Literal["birefnet", "u2net"] = "birefnet"
 
     # Из него собирается ссылка в письме сброса пароля
     frontend_url: str = "http://localhost:5173"

@@ -13,7 +13,7 @@ import time
 import urllib.request
 from pathlib import Path
 
-# Названия файлов и пути — как в app/services/recognition.py
+# Названия файлов и пути — как в app/services/recognition.py и cutout.py
 MODELS = [
     {
         "path": "clip/open_clip_model.safetensors",
@@ -26,6 +26,12 @@ MODELS = [
         "url": "https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2net.onnx",
         "size": 175997641,
         "sha256": None,
+    },
+    {
+        "path": "birefnet/birefnet_512_fp16.onnx",
+        "url": "https://huggingface.co/onnx-community/BiRefNet_512x512-ONNX/resolve/b0b30aff33d009f6bcd7dacdc3cdcf2f8f42175b/onnx/model_fp16.onnx",
+        "size": 473498113,
+        "sha256": "1b254749feb1edf83667a4c9da710cc1962a1980b8d0b2f4432100278c9ac0af",
     },
 ]
 ATTEMPTS = 10

@@ -56,6 +56,10 @@ NOT_CLOTHING_PROMPTS = [
     "a photo of a door", "a photo of a wall", "a photo of furniture", "a photo of a plant",
     "a photo of a car", "a photo of a building", "a photo of a landscape", "a photo of a book",
     "a photo of a person's face", "a screenshot", "a photo of a document", "a blank image",
+    # Скриншот приложения или магазина с одеждой на картинках — тоже не вещь
+    "a screenshot of a mobile app", "a screenshot of a phone screen with text and buttons",
+    "a screenshot of a website", "a screenshot of a shopping app",
+    "a mobile app interface with photos and text", "a photo collage with text", "an advertising poster with text",
 ]
 # Ниже этой вероятности «одежда» считаем, что на фото не она. Подобран на 73 фото
 # гардероба и снимках без одежды: см. docs/recognition-experiment.md
@@ -106,17 +110,22 @@ class Recognition:
     clothing: float  # вероятность, что на фото одежда, обувь или аксессуар
     category: Guess
     color: Guess
-    cutout: Image.Image  # фото без фона: из него же сохраняем вещь без фона (cutout_url)
 
 
 def recognize(image: Image.Image) -> Recognition:
     """Категория и цвет вещи на фото. Порог уверенности применяет вызывающий."""
     image = image.convert("RGB")
     cutout = remove_background(image)
-    return Recognition(detect_clothing(image), detect_category(cutout), detect_color(cutout), cutout)
+    return Recognition(detect_clothing(image), detect_category(cutout), detect_color(cutout))
+
+
+def warm_up() -> None:
+    """Грузит модели заранее, чтобы первый человек не ждал их минуту (RECOGNITION_PRELOAD)."""
+    recognize(Image.new("RGB", (64, 64), "white"))
 
 
 def remove_background(image: Image.Image) -> Image.Image:
+    """Быстро и грубо: цвету и категории хватает. Саму вещь вырезает services/cutout.py."""
     from rembg import remove
 
     return remove(image, session=_rembg_session())

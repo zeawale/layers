@@ -1,4 +1,5 @@
 import asyncio
+import threading
 from contextlib import asynccontextmanager
 
 from fastapi import FastAPI
@@ -7,12 +8,16 @@ from fastapi.staticfiles import StaticFiles
 
 from app.config import settings
 from app.routers import attributes, auth, geo, health, items, looks, outfits, photos, recognition, users
+from app.services import recognition as recognition_service
 from app.services.photos import MEDIA_DIR, PHOTOS_DIR, delete_orphans_forever
 
 
 @asynccontextmanager
 async def lifespan(app: FastAPI):
     cleanup = asyncio.create_task(delete_orphans_forever())
+    if settings.recognition_preload:
+        # В отдельном потоке: сайт отвечает сразу, модели догружаются рядом
+        threading.Thread(target=recognition_service.warm_up, daemon=True).start()
     yield
     cleanup.cancel()
 

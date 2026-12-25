@@ -29,9 +29,9 @@ def recognize(
     with Image.open(MEDIA_DIR / photo.path) as image:
         result = recognition.recognize(image)
     clothing = result.clothing >= recognition.CLOTHING_THRESHOLD
-    # Фон уже убран — вещь без фона сохраняем в фоне, второй раз модель не зовём (API.md, Photo)
+    # Вещь без фона готовим в фоне, пока человек заполняет форму (API.md, Photo)
     if clothing and photo.cutout_path is None:
-        background.add_task(save_cutout_quietly, photo.id, result.cutout)
+        background.add_task(save_cutout_quietly, photo.id)
     return RecognitionOut(
         clothing=clothing,
         category=guess_out(result.category, clothing),
