@@ -9,7 +9,7 @@ import { LoadError } from '../components/LoadState.jsx'
 import NoConnection from '../components/NoConnection.jsx'
 import Notice from '../components/Notice.jsx'
 import SourcesNote from '../components/SourcesNote.jsx'
-import { sortStyleValues } from '../components/StyleStep.jsx'
+import { sortStyleValues, STYLE_DESC } from '../components/StyleStep.jsx'
 import Toast from '../components/Toast.jsx'
 import { formatTemp } from '../format.js'
 import useAttributes from '../hooks/useAttributes.js'
@@ -38,6 +38,8 @@ export default function Today() {
   // Сразу после онбординга онбординг передаёт first — показываем 1.7 вместо скелетона.
   // Убираем из истории, чтобы при обновлении страницы экран подбора не появлялся снова
   const [first] = useState(Boolean(location.state?.first))
+  // Стили с онбординга: образы на 1.7 показываем сразу, не дожидаясь профиля. Ничего не отмечено — все
+  const [looks] = useState(() => sortStyleValues(location.state?.styles?.length ? location.state.styles : Object.keys(STYLE_DESC)))
   const [tick, setTick] = useState(0)
   // Уведомление экрана: { text, hint, icon } — ошибки вариантов и оценки, «Спасибо за оценку!»
   const [toast, setToast] = useState(null)
@@ -101,7 +103,13 @@ export default function Today() {
       'Сочетаем цвета и вещи',
       'Примеряем на фигуру',
     ]
-    return <FirstOutfit steps={steps} done={ready && tick >= 3 ? steps.length : Math.min(tick, 2)} />
+    return (
+      <FirstOutfit
+        styles={looks.map((value) => ({ value, label: attrs ? label('style', value) : '' }))}
+        steps={steps}
+        done={ready && tick >= 3 ? steps.length : Math.min(tick, 2)}
+      />
+    )
   }
 
   return (
