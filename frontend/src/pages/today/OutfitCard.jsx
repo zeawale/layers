@@ -35,7 +35,7 @@ export default function OutfitCard({ day, outfit, figure, label, variants, feedb
     <>
       <Box sx={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 1, minHeight: 38, mb: 2.5 }}>
         <Typography variant="h3" component="h2">Комплект на сегодня</Typography>
-        <VariantButton variant={number} max={day.variants_max} canMore={canMore} busy={variants.busy} disabled={feedback.busy} onClick={variants.another} />
+        <VariantButton variant={number} max={day.variants_max} canMore={canMore} canCycle={variants.canCycle} busy={variants.busy} disabled={feedback.busy} onClick={variants.next} />
       </Box>
       {items.length === 0 && missing.length === 0 && (
         <Panel shadow sx={{ p: 2.5, mb: 2.5 }}>
