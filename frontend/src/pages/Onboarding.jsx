@@ -5,7 +5,8 @@ import { Alert, Box, Button } from '@mui/material'
 import { getToken } from '../api/client.js'
 import { updateMe } from '../api/users.js'
 import { LoadError, Loading } from '../components/LoadState.jsx'
-import StyleStep, { sortStyles, toggleStyle } from '../components/StyleStep.jsx'
+import { preloadLooks } from '../components/StyleLooks.jsx'
+import StyleStep, { sortStyles, STYLE_DESC, toggleStyle } from '../components/StyleStep.jsx'
 import useAttributes from '../hooks/useAttributes.js'
 import useCitySearch from '../hooks/useCitySearch.js'
 import CityStep from './onboarding/CityStep.jsx'
@@ -41,7 +42,7 @@ export default function Onboarding() {
       }
       await updateMe(body)
       // Первый подбор показываем экраном 1.7 «Подбираем первый комплект», а не скелетоном
-      navigate('/today', { replace: true, state: { first: !cityOnly } })
+      navigate('/today', { replace: true, state: { first: !cityOnly, styles: chosenStyles } })
     } catch (err) {
       // Город не нашёлся — состояние под полем (1.6.3, 1.6.4), остальное — плашкой сверху
       if (!city.fail(err)) setError(err.message)
@@ -50,7 +51,14 @@ export default function Onboarding() {
     }
   }
 
+  function toggle(value) {
+    // Образ стиля понадобится на экране подбора через пару секунд после «Готово» — грузим заранее
+    if (!chosenStyles.includes(value)) preloadLooks([value])
+    setChosenStyles((c) => toggleStyle(c, value))
+  }
+
   function next() {
+    if (step === 0 && !chosenStyles.length) preloadLooks(Object.keys(STYLE_DESC))
     if (step < 2) setStep(step + 1)
     else finish()
   }
@@ -67,7 +75,7 @@ export default function Onboarding() {
       {(error || city.error) && <Alert severity="error" sx={{ mb: 2 }}>{error || city.error}</Alert>}
 
       {step === 0 && attrsReady && (
-        <StyleStep styles={styles} values={chosenStyles} onToggle={(v) => setChosenStyles((c) => toggleStyle(c, v))} />
+        <StyleStep styles={styles} values={chosenStyles} onToggle={toggle} />
       )}
       {step === 1 && attrsReady && (
         <ColorsStep colors={colors} liked={palette.liked} disliked={palette.disliked} onChange={setPalette} />
