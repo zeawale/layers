@@ -30,7 +30,12 @@ def create_look(body: LookIn, user: User = Depends(get_current_user), db: Sessio
         raise HTTPException(
             status_code=status.HTTP_409_CONFLICT, detail=f"Сохранено {LOOKS_MAX} комплектов — удали ненужные"
         )
-    look = Look(user_id=user.id, name=body.name, layers=layers(db, user, body.item_ids, body.shifts))
+    look = Look(
+        user_id=user.id,
+        name=body.name,
+        figure=body.figure.model_dump() if body.figure else None,
+        layers=layers(db, user, body.item_ids, body.shifts),
+    )
     db.add(look)
     db.commit()
     db.refresh(look)
@@ -53,6 +58,8 @@ def update_look(
     sent = body.model_fields_set
     if "name" in sent:
         look.name = body.name
+    if "figure" in sent:
+        look.figure = body.figure.model_dump() if body.figure else None
     if "item_ids" in sent:
         look.layers = []
         # Старые строки удаляем до вставки новых: та же вещь в новом слое — тот же первичный ключ

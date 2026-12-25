@@ -4,7 +4,7 @@ from pydantic import AfterValidator, BaseModel, Field, model_validator
 
 from app.models import Look
 from app.schemas.item import ItemOut
-from app.schemas.user import Name, UtcDatetime
+from app.schemas.user import Figure, Name, UtcDatetime
 
 # Сколько вещей в своём комплекте: больше на фигуре всё равно не разобрать (API.md, «Мои комплекты»)
 LOOK_ITEMS_MAX = 12
@@ -65,6 +65,7 @@ class LookIn(BaseModel):
     name: Name = None
     item_ids: ItemIds
     shifts: list[Shift] = []
+    figure: Figure | None = None
 
     @model_validator(mode="after")
     def check_shifts(self) -> "LookIn":
@@ -73,11 +74,12 @@ class LookIn(BaseModel):
 
 
 class LookUpdate(BaseModel):
-    """Тело PATCH /looks/{id}: меняем только присланное; name: null убирает название."""
+    """Тело PATCH /looks/{id}: меняем только присланное; name: null убирает название, figure: null — образ."""
 
     name: Name = None
     item_ids: ItemIds | None = None
     shifts: list[Shift] | None = None
+    figure: Figure | None = None
 
     @model_validator(mode="after")
     def check_items_not_cleared(self) -> "LookUpdate":
@@ -97,6 +99,7 @@ class LookOut(BaseModel):
     name: str | None
     items: list[ItemOut]
     shifts: list[Shift]
+    figure: Figure | None
     created_at: UtcDatetime
     updated_at: UtcDatetime
 
@@ -107,6 +110,7 @@ class LookOut(BaseModel):
             name=look.name,
             items=[ItemOut.from_item(item) for item in look.items],
             shifts=[shift for shift in map(Shift.from_layer, look.layers) if shift.changed],
+            figure=Figure.model_construct(**look.figure) if look.figure else None,
             created_at=look.created_at,
             updated_at=look.updated_at,
         )
@@ -118,10 +122,11 @@ class LooksOut(BaseModel):
 
 
 class CustomOutfitIn(BaseModel):
-    """Тело POST /outfit/today/custom: вещи в порядке слоёв и их положение, как у POST /looks."""
+    """Тело POST /outfit/today/custom: вещи в порядке слоёв, их положение и образ фигуры, как у POST /looks."""
 
     item_ids: ItemIds
     shifts: list[Shift] = []
+    figure: Figure | None = None
 
     @model_validator(mode="after")
     def check_shifts(self) -> "CustomOutfitIn":

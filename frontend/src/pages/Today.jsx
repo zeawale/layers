@@ -134,7 +134,7 @@ export default function Today() {
                 label={label}
                 variants={variants}
                 feedback={feedback}
-                onEdit={(items) => navigate('/constructor', { state: { itemIds: items.map((item) => item.id), layers: outfit.layers, shifts: outfit.shifts } })}
+                onEdit={(items) => navigate('/constructor', { state: { itemIds: items.map((item) => item.id), layers: outfit.layers, shifts: outfit.shifts, figure: outfit.figure } })}
               />
             )}
           <SourcesNote sx={{ mt: 1 }} />
