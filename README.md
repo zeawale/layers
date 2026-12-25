@@ -140,7 +140,6 @@ layers/
 │   ├── attributes.md     справочник атрибутов одежды
 │   ├── db-schema.md      схема базы
 │   └── engine.md         как бэк вызывает движок подбора
-├── CLAUDE.md           правила для ИИ-ассистентов
 └── docker-compose.yml
 ```
 

@@ -2,8 +2,9 @@ import { Navigate, Link as RouterLink, useNavigate } from 'react-router-dom'
 import { Box, Button, Link, Typography } from '@mui/material'
 
 import { getToken } from '../api/client.js'
+import WeatherLoop from './start/WeatherLoop.jsx'
 
-// Макет 1.1 «Приветствие» — первый экран без входа. Коллаж с подписями погоды — картинка из макета.
+// Макет 1.1 «Приветствие» — первый экран без входа. Вместо коллажа из макета — анимация погоды.
 // Точки карусели в макете не повторяем: слайд пока один, точки обещали бы листание
 export default function Welcome() {
   const navigate = useNavigate()
@@ -13,8 +14,8 @@ export default function Welcome() {
   return (
     <Box sx={{ maxWidth: 390, mx: 'auto', minHeight: '100vh', px: 3, pt: 2.5, pb: 4 }}>
       <Typography variant="h2" component="p" sx={{ mb: 1.5 }}>layers</Typography>
-      {/* aspectRatio держит место под коллаж, пока он грузится, — текст ниже не прыгает */}
-      <Box component="img" src="/welcome/hero.png" alt="" sx={{ display: 'block', width: 360, maxWidth: 'calc(100% + 18px)', height: 'auto', aspectRatio: '360 / 280', ml: '-4px', mb: 3.5 }} />
+      {/* aspectRatio держит место под анимацию, пока она грузится, — текст ниже не прыгает */}
+      <WeatherLoop sx={{ display: 'block', width: 360, maxWidth: 'calc(100% + 18px)', height: 'auto', aspectRatio: '360 / 280', ml: '-4px', mb: 3.5 }} />
       {/* Перенос строк как в макете: «Что надеть / сегодня — решим / вместе» */}
       <Typography variant="h1" sx={{ mb: 1.75, maxWidth: 330 }}>Что надеть сегодня — решим вместе</Typography>
       <Typography sx={{ color: 'text.secondary', mb: 4 }}>
