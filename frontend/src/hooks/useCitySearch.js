@@ -14,7 +14,8 @@ export default function useCitySearch(initialQuery = '') {
   const [error, setError] = useState('')
   // Подсказок по запросу нет — «Город не найден» под полем (1.6.4)
   const [notFound, setNotFound] = useState(false)
-  // «Определить автоматически»: idle → locating (1.6.1) → located (1.6.2) или failed (1.6.3).
+  // «Определить автоматически»: idle → locating (1.6.1) → located (1.6.2) или failed (1.6.3), а если дело
+  // в браузере — insecure (сайт открыт без https, геолокации нет вообще) или denied (человек не разрешил).
   // Город по координатам спрашиваем сразу (GET /geo/reverse): в поле название, а не «Моё местоположение»
   const [geo, setGeo] = useState('idle')
   const timer = useRef(null)
@@ -77,13 +78,14 @@ export default function useCitySearch(initialQuery = '') {
     setCities([])
     setNotFound(false)
     setError('')
-    if (!navigator.geolocation) {
-      setGeo('failed')
+    // Без https браузеры геолокацию не дают и даже не спрашивают разрешения (кроме localhost)
+    if (!window.isSecureContext || !navigator.geolocation) {
+      setGeo('insecure')
       return
     }
     setGeo('locating')
-    const failed = () => {
-      if (id === seq.current) setGeo('failed')
+    const failed = (reason = 'failed') => {
+      if (id === seq.current) setGeo(reason)
     }
     navigator.geolocation.getCurrentPosition(
       (pos) => {
@@ -100,7 +102,7 @@ export default function useCitySearch(initialQuery = '') {
           // Истёкшая сессия — уже идёт переход на вход
           .catch((err) => !err.expired && failed())
       },
-      failed,
+      (err) => failed(err.code === err.PERMISSION_DENIED ? 'denied' : 'failed'),
       GEO_OPTIONS,
     )
   }

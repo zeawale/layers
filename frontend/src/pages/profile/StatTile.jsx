@@ -3,8 +3,8 @@ import { ButtonBase, Skeleton, Typography } from '@mui/material'
 import ProfileCard from './ProfileCard.jsx'
 
 // Счётчик под шапкой профиля (4.2): число и подпись, плитка 107×73. icon — рядом с числом вместо подписи:
-// у комплектов с «Нравится» слово не помещалось (HANDBOOK, раздел 8). Без подписи число с иконкой стоят по центру
-// и крупнее, а плитка той же высоты, что соседние: ряд тянет их по самой высокой.
+// у комплектов с «Нравится» слово не помещалось (HANDBOOK, раздел 8). Без подписи число с иконкой стоят по центру,
+// само число — как у соседних, и плитка той же высоты: ряд тянет их по самой высокой.
 // loading — плашки на месте текста той же высоты, чтобы ряд не прыгал, когда придут числа.
 // onClick — плитка ведёт на свой экран: вещи — в гардероб, комплекты — в историю, сердце — в «Нравится»
 export default function StatTile({ value, label, icon, loading = false, onClick, title }) {
@@ -15,7 +15,7 @@ export default function StatTile({ value, label, icon, loading = false, onClick,
   )
   if (!loading && !label) {
     return tile({ display: 'flex', alignItems: 'center', justifyContent: 'center' }, (
-      <Typography variant="statLarge" component="p" sx={{ display: 'inline-flex', alignItems: 'center', gap: 1 }}>
+      <Typography variant="h3" component="p" sx={{ display: 'inline-flex', alignItems: 'center', gap: 0.75 }}>
         {value}{icon}
       </Typography>
     ))

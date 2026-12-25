@@ -89,8 +89,6 @@ const theme = createTheme({
     tagline: { fontFamily: '"Cormorant Garamond", serif', fontWeight: 500, fontStyle: 'italic', fontSize: 22, lineHeight: 1.3 },
     // Крупная температура на карточке погоды
     temperature: { fontSize: 56, fontWeight: 700, lineHeight: 1, letterSpacing: '-0.03em' },
-    // Число в плитке профиля без подписи — «N ♥» (HANDBOOK 8, «Счётчики в профиле»)
-    statLarge: { fontSize: 28, fontWeight: 700, lineHeight: 1 },
   },
   components: {
     MuiButton: {

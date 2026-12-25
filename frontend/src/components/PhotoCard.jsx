@@ -29,7 +29,7 @@ export default function PhotoCard({ image, imagePosition = 'center', title, subt
         bgcolor: 'background.paper',
         p: 1,
         cursor: onClick ? 'pointer' : 'default',
-        height: 'fit-content',
+        height: '100%',
       }}
     >
       <ItemPhoto src={image} position={imagePosition} sx={{ borderRadius: '12px', bgcolor: 'background.default', mb: 1 }}>
