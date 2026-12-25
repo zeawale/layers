@@ -36,6 +36,8 @@ const theme = createTheme({
       multicolor: 'linear-gradient(135deg, #c96f4a, #e3b93c 50%, #3f6fb5)',
       unknown: '#cccccc',
     },
+    // Экран первого подбора (1.7): подложка карточек с образами и свет, который проходит при смене
+    look: { card: '#e4dacb', beam: '#fff4d4' },
     // Фигура в конструкторе и комплекте дня (HANDBOOK 8, «Фигуру и причёски рисуем сами»): тёплый манекен
     // в тон фону, контур чуть темнее
     figure: { skin: '#e7dccd', line: '#cdbfa9' },
@@ -53,6 +55,9 @@ const theme = createTheme({
     fabShadow: '0 8px 20px -6px rgba(46, 70, 54, 0.45)',
     // Мягкая тень белой карточки комплекта
     cardShadow: '0 12px 32px -12px rgba(28, 27, 24, 0.16)',
+    // Карточка с образом и плашка с названием стиля на экране первого подбора (1.7)
+    lookShadow: '0 4px 14px rgba(28, 27, 24, 0.16)',
+    lookLabelShadow: '0 2.5px 9px rgba(28, 27, 24, 0.14)',
   },
   typography: {
     // Manrope — весь интерфейс, Cormorant Garamond — крупные заголовки.
@@ -77,6 +82,8 @@ const theme = createTheme({
     button: { textTransform: 'none', fontWeight: 600 }, // без капслока, как в макетах
     // Подпись активной вкладки нижней панели
     tab: { fontSize: 13, fontWeight: 600, lineHeight: 1.2 },
+    // Название стиля в плашке под образом (1.7)
+    lookLabel: { fontSize: 12.6, fontWeight: 600, lineHeight: '31px' },
     // Логотип «layers» на заставке (1.0) и подпись под ним курсивом
     logo: { fontFamily: '"Cormorant Garamond", serif', fontWeight: 500, fontSize: 48, lineHeight: 1 },
     tagline: { fontFamily: '"Cormorant Garamond", serif', fontWeight: 500, fontStyle: 'italic', fontSize: 22, lineHeight: 1.3 },
