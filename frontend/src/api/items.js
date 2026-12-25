@@ -11,9 +11,10 @@ export function createItem(item) {
 }
 
 // Только предзаполняет форму, вещь не сохраняет (раздел «Распознавание фото»).
-// Ниже порога бэк присылает value: null — такое поле не предзаполняем
+// Ниже порога бэк присылает value: null — такое поле не предзаполняем.
+// Первое распознавание после старта бэка — до минуты; дольше полутора не ждём, форму заполнит человек
 export function recognizeItem(photoId) {
-  return api('/items/recognize', { method: 'POST', body: JSON.stringify({ photo_id: photoId }) })
+  return api('/items/recognize', { method: 'POST', body: JSON.stringify({ photo_id: photoId }), signal: AbortSignal.timeout(90000) })
 }
 
 export function getItem(id) {

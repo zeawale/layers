@@ -15,7 +15,8 @@ export function setToken(token) {
   else localStorage.removeItem(TOKEN_KEY)
 }
 
-export async function api(path, options = {}) {
+// as: 'blob' — ответ не JSON, а файл
+export async function api(path, { as, ...options } = {}) {
   const token = getToken()
   const headers = { ...options.headers }
   // Фото уходят как FormData: Content-Type с границей частей браузер ставит сам
@@ -57,5 +58,6 @@ export async function api(path, options = {}) {
     throw error
   }
 
-  return response.status === 204 ? null : response.json()
+  if (response.status === 204) return null
+  return as === 'blob' ? response.blob() : response.json()
 }

@@ -1,4 +1,5 @@
-import { Box, Typography } from '@mui/material'
+import { useEffect, useState } from 'react'
+import { Box, Link, Typography } from '@mui/material'
 import { alpha } from '@mui/material/styles'
 import { keyframes } from '@emotion/react'
 import AutoAwesomeOutlined from '@mui/icons-material/AutoAwesomeOutlined'
@@ -12,8 +13,17 @@ const scan = keyframes`0%, 100% { top: 12%; } 50% { top: 88%; }`
 // Уголки рамки видоискателя: [вертикаль, горизонталь]
 const CORNERS = [['top', 'left'], ['top', 'right'], ['bottom', 'left'], ['bottom', 'right']]
 
-// Макет 3.5 «Добавление · распознаём». stage: 'upload' — грузим фото, 'recognize' — CLIP думает (несколько секунд)
-export default function RecognizingStep({ preview, stage }) {
+// Обычно распознавание — секунда-две. Дольше — сервер только включился или занят: говорим, а не молчим
+const SLOW_AFTER = 8000
+
+// Макет 3.5 «Добавление · распознаём». stage: 'upload' — грузим фото, 'recognize' — CLIP думает.
+// onSkip — не ждать и заполнить поля самому
+export default function RecognizingStep({ preview, stage, onSkip }) {
+  const [slow, setSlow] = useState(false)
+  useEffect(() => {
+    const timer = setTimeout(() => setSlow(true), SLOW_AFTER)
+    return () => clearTimeout(timer)
+  }, [])
   const steps = ['Фото загружено', 'Определяем категорию и цвет', 'Предзаполняем форму']
   return (
     <Box>
@@ -36,8 +46,15 @@ export default function RecognizingStep({ preview, stage }) {
 
       <Box sx={{ display: 'flex', gap: 1, color: 'text.secondary' }}>
         <InfoOutlined sx={{ width: 16, height: 16, mt: '2px', flexShrink: 0 }} />
-        <Typography variant="body2">Распознавание иногда ошибается — на следующем шаге всё можно поправить.</Typography>
+        <Typography variant="body2" role="status">
+          {slow ? 'Дольше обычного: сервер занят или только включился. Можно подождать до минуты.' : 'Распознавание иногда ошибается — на следующем шаге всё можно поправить.'}
+        </Typography>
       </Box>
+      {stage === 'recognize' && (
+        <Typography align="center" sx={{ mt: 2.5 }}>
+          <Link component="button" type="button" variant="subtitle1" onClick={onSkip}>Не ждать, заполнить вручную</Link>
+        </Typography>
+      )}
     </Box>
   )
 }
