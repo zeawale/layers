@@ -1,7 +1,7 @@
 import { useId } from 'react'
 import { Box, InputAdornment, TextField, Typography } from '@mui/material'
 
-// Подпись над полем + поле + ошибка под ним (422 по полю — по-русски, CLAUDE.md «Данные и запросы»).
+// Подпись над полем + поле + ошибка под ним (422 по полю — по-русски).
 // icon — иконка слева в поле, end — справа (у выпадающего списка — перед стрелкой), остальные пропсы уходят в TextField.
 // Подпись — <label> для поля: по ней поле называет экранная читалка и на неё можно нажать
 export default function FormField({ id, label, icon, error, end, slotProps, ...props }) {
